@@ -1,0 +1,168 @@
+export const CATEGORIES = [
+  'bier',
+  'softdrinks',
+  'spirituosen',
+  'snacks',
+  'suesses',
+  'tabak',
+  'haushalt',
+] as const;
+
+export type Category = (typeof CATEGORIES)[number];
+
+export const CATEGORY_LABELS: Record<Category, string> = {
+  bier: 'Bier',
+  softdrinks: 'Softdrinks',
+  spirituosen: 'Spirituosen',
+  snacks: 'Snacks',
+  suesses: 'Süßes',
+  tabak: 'Tabak',
+  haushalt: 'Haushalt',
+};
+
+export const UNITS = ['Flasche', 'Dose', 'Packung', 'Stück', 'Tüte'] as const;
+export type Unit = (typeof UNITS)[number];
+
+export type Product = {
+  id: string;
+  name: string;
+  category: Category;
+  unit: Unit;
+  barcode?: string;
+  stock: number;
+  /** Meldebestand: ab hier nachordern */
+  minStock: number;
+  /** Sollbestand: bis hier auffüllen */
+  parLevel: number;
+  /** Einheiten pro Gebinde (Kiste, Karton, Stange) */
+  packSize: number;
+  purchasePrice: number;
+  salesPrice: number;
+  deposit: number;
+  supplier: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ProductDraft = Omit<Product, 'id' | 'createdAt' | 'updatedAt'>;
+
+/** Ein Angebot eines Lieferanten für ein Produkt: Preis pro Gebinde plus Gebindegröße. */
+export type SupplierPrice = {
+  id: string;
+  productId: string;
+  supplier: string;
+  /** Preis für ein komplettes Gebinde (Kiste, Karton, Stange) */
+  packPrice: number;
+  /** Einheiten pro Gebinde bei diesem Lieferanten */
+  packSize: number;
+  note?: string;
+  updatedAt: string;
+};
+
+export type SupplierPriceDraft = Omit<SupplierPrice, 'id' | 'updatedAt'>;
+
+/** Stückpreis aus Gebindepreis und Gebindegröße. */
+export function unitPriceOf(offer: { packPrice: number; packSize: number }): number {
+  const pack = Math.max(offer.packSize, 1);
+  const price = offer.packPrice / pack;
+  return Number.isFinite(price) ? price : 0;
+}
+
+export const MOVEMENT_REASONS = [
+  'verkauf',
+  'lieferung',
+  'zaehlung',
+  'schwund',
+  'korrektur',
+  'anlage',
+  'import',
+] as const;
+
+export type MovementReason = (typeof MOVEMENT_REASONS)[number];
+
+export const MOVEMENT_REASON_LABELS: Record<MovementReason, string> = {
+  verkauf: 'Verkauf',
+  lieferung: 'Lieferung',
+  zaehlung: 'Zählung',
+  schwund: 'Schwund',
+  korrektur: 'Korrektur',
+  anlage: 'Anlage',
+  import: 'Import',
+};
+
+export type Movement = {
+  id: string;
+  productId: string;
+  productName: string;
+  delta: number;
+  before: number;
+  after: number;
+  reason: MovementReason;
+  note?: string;
+  createdAt: string;
+};
+
+export type CountScope = 'alle' | Category;
+
+export type CountSession = {
+  id: string;
+  startedAt: string;
+  scope: CountScope;
+  /** productId -> gezählte Menge */
+  entries: Record<string, number>;
+};
+
+export type OrderLine = {
+  productId: string;
+  name: string;
+  unit: Unit;
+  packSize: number;
+  /** Menge in Einheiten */
+  quantity: number;
+  purchasePrice: number;
+};
+
+export type Order = {
+  id: string;
+  supplier: string;
+  createdAt: string;
+  receivedAt?: string;
+  status: 'offen' | 'geliefert';
+  lines: OrderLine[];
+};
+
+/** Mengenangabe in Bestellungen: ganze Gebinde (Kisten) oder einzelne Einheiten. */
+export const ORDER_UNIT_MODES = ['gebinde', 'stueck'] as const;
+
+export type OrderUnitMode = (typeof ORDER_UNIT_MODES)[number];
+
+export const ORDER_UNIT_MODE_LABELS: Record<OrderUnitMode, string> = {
+  gebinde: 'Gebinde',
+  stueck: 'Stück',
+};
+
+/** Ganze Gebinde einer Stückmenge, aufgerundet. */
+export function packCount(quantity: number, packSize: number): number {
+  const pack = Math.max(packSize, 1);
+  return Math.ceil(Math.max(quantity, 0) / pack);
+}
+
+/** Stückmenge auf volle Gebinde aufrunden. */
+export function roundUpToPack(quantity: number, packSize: number): number {
+  return packCount(quantity, packSize) * Math.max(packSize, 1);
+}
+
+export type StockLevel = 'leer' | 'niedrig' | 'ok';
+
+export function stockLevel(product: Product): StockLevel {
+  if (product.stock <= 0) return 'leer';
+  if (product.stock <= product.minStock) return 'niedrig';
+  return 'ok';
+}
+
+/** Vorschlagsmenge in Einheiten, aufgerundet auf ganze Gebinde. */
+export function reorderQuantity(product: Product): number {
+  const missing = Math.max(product.parLevel - product.stock, 0);
+  if (missing <= 0) return 0;
+  return roundUpToPack(missing, product.packSize);
+}
