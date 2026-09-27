@@ -56,6 +56,15 @@ Für jedes Produkt eintragst du:
   „Ali Getränke"), merkt die App ihn sich und bietet ihn beim nächsten Produkt
   als Knopf an. Zuletzt benutzte stehen vorn.
 
+**Die Lieferantenliste pflegen** (über den Knöpfen, rechts neben „Lieferant & Barcode"):
+
+- Das **+** am Ende der Knopfreihe legt einen Lieferanten an, ohne dass du erst
+  ein Produkt speichern musst.
+- **„Liste bearbeiten"** → jeder Knopf bekommt ein rotes **✕**. Ein Tipp darauf
+  nimmt den Lieferanten aus der Liste. Deine Produkte behalten ihren Namen —
+  es verschwindet nur der Vorschlag. Darunter steht sofort **„Rückgängig"**,
+  falls es der falsche war. **„Fertig"** beendet das Bearbeiten.
+
 Nicht alles muss ausgefüllt sein. Name, Bestand, Meldebestand und Sollbestand
 reichen für den Anfang.
 

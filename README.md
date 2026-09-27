@@ -8,7 +8,8 @@ bleiben auf dem Gerät; die App funktioniert offline.
 
 - **Bestand** – Produktliste mit Suche, Kategorien, Warenwert, Schnellkorrektur, Kamera-Scan
 - **Lieferanten** – selbst eingetippte Namen merkt sich die App und schlägt sie beim nächsten
-  Produkt als Chip vor, zuletzt benutzte zuerst
+  Produkt als Chip vor, zuletzt benutzte zuerst; über **+** direkt anlegen, über
+  „Liste bearbeiten" wieder entfernen (mit Rückgängig)
 - **Zählen** – Inventur pro Bereich, Eingaben bleiben gespeichert, Abweichungen werden gebucht
 - **Bestellung** – Vorschlag bis Sollbestand, auf Gebinde gerundet, je Lieferant; Suche über
   das ganze Sortiment mit „Hinzufügen“ für gut gefüllte Produkte; Wareneingang buchen
