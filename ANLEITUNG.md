@@ -27,13 +27,14 @@ Danach hast du das SpätiStock-Symbol auf dem Startbildschirm.
 
 ---
 
-## 2. Die vier Bereiche unten
+## 2. Die fünf Bereiche unten
 
 |                   |                                                        |
 | ----------------- | ------------------------------------------------------ |
 | **Bestand**       | Deine Produktliste. Was ist da, was wird knapp.        |
 | **Zählen**        | Inventur: Regal für Regal durchzählen.                 |
 | **Bestellung**    | Was nachbestellt werden muss, sortiert nach Lieferant. |
+| **Notizen**       | Dein Zettelblock für alles, was sonst verloren geht.   |
 | **Einstellungen** | Ladenname, Zahlen, Export, Etiketten.                  |
 
 ---
@@ -51,7 +52,9 @@ Für jedes Produkt eintragst du:
 - **Sollbestand** — so voll soll das Regal wieder sein
 - **Gebinde** — wie viele in einer Kiste / einem Karton sind
 - **EK / VK** — Einkaufspreis und Verkaufspreis
-- **Lieferant** — bei wem du das kaufst
+- **Lieferant** — bei wem du das kaufst. Tippst du einen neuen Namen ein (z. B.
+  „Ali Getränke"), merkt die App ihn sich und bietet ihn beim nächsten Produkt
+  als Knopf an. Zuletzt benutzte stehen vorn.
 
 Nicht alles muss ausgefüllt sein. Name, Bestand, Meldebestand und Sollbestand
 reichen für den Anfang.
@@ -120,7 +123,25 @@ deinen Bestand draufgerechnet.
 
 ---
 
-## 6. Inventur (Zählen)
+## 6. Notizen
+
+Der Tab **Notizen** ist dein Zettelblock: Reklamationen, Absprachen mit dem
+Lieferanten, was du beim nächsten Mal nicht vergessen willst.
+
+- **„+ Notiz"** unten rechts legt eine neue an. Titel ist optional.
+- Getippt wird von selbst gespeichert — es gibt keinen Speichern-Knopf.
+- Schreibst du nichts rein und gehst zurück, wird die leere Notiz verworfen.
+- Oben suchst du in allen Notizen, auch im Text.
+- **Löschen** steht unter der Notiz.
+
+**Abkürzung:** Bei einem **Produkt** und bei einer **Bestellung** gibt es einen
+**Notiz**-Knopf. Der legt eine Notiz an, in der Name, Lieferant und Bestand
+(bzw. die ganze Bestellliste) schon drinstehen — du tippst nur noch dazu, was
+du sagen wolltest.
+
+---
+
+## 7. Inventur (Zählen)
 
 Wenn du mal richtig durchzählen willst:
 
@@ -136,7 +157,7 @@ Am Ende: **„Buchen"**. Dann wird dein Bestand auf die gezählten Zahlen gesetz
 
 ---
 
-## 7. Barcode scannen
+## 8. Barcode scannen
 
 Oben in **Bestand** ist ein Scan-Symbol. Damit kannst du mit der Handykamera
 einen Barcode scannen und landest direkt beim richtigen Produkt.
@@ -147,7 +168,7 @@ Ist der Barcode noch keinem Produkt zugeordnet, kannst du es direkt neu anlegen.
 
 ---
 
-## 8. Daten sichern — bitte regelmäßig!
+## 9. Daten sichern — bitte regelmäßig!
 
 **Einstellungen → Import & Export → „Komplette Sicherung (JSON)"**
 
@@ -164,7 +185,7 @@ Dort gibt es auch:
 
 ---
 
-## 9. Testphase
+## 10. Testphase
 
 Oben in der Liste erscheint in den letzten Tagen ein Hinweis, und unter
 **Einstellungen → Testversion** steht immer, bis wann die Testphase läuft.

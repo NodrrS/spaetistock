@@ -7,9 +7,13 @@ bleiben auf dem Gerät; die App funktioniert offline.
 ## Was drin ist
 
 - **Bestand** – Produktliste mit Suche, Kategorien, Warenwert, Schnellkorrektur, Kamera-Scan
+- **Lieferanten** – selbst eingetippte Namen merkt sich die App und schlägt sie beim nächsten
+  Produkt als Chip vor, zuletzt benutzte zuerst
 - **Zählen** – Inventur pro Bereich, Eingaben bleiben gespeichert, Abweichungen werden gebucht
 - **Bestellung** – Vorschlag bis Sollbestand, auf Gebinde gerundet, je Lieferant; Suche über
   das ganze Sortiment mit „Hinzufügen“ für gut gefüllte Produkte; Wareneingang buchen
+- **Notizen** – eigener Tab für freien Text; Produkte und Bestellungen lassen sich mit einem
+  Tipp als vorausgefüllte Notiz anlegen
 - **Scanner** – QR-Codes und EAN/UPC/Code-128 per Kamera, in der nativen App (expo-camera) und im Browser (ZXing)
 - **Extras** – Preisvergleich mehrerer Lieferanten, A4-Etikettenbogen mit EAN-13, Excel-Bericht,
   CSV-Import/-Export, JSON-Sicherung

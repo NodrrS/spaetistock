@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Button,
   Chip,
@@ -10,8 +10,8 @@ import {
   Typography,
 } from 'heroui-native';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
-import { SUPPLIERS } from '@/lib/catalog';
 import { parseInteger, parseNumber } from '@/lib/format';
+import { sortedSuppliers, useInventoryStore } from '@/lib/store';
 import {
   CATEGORIES,
   CATEGORY_LABELS,
@@ -21,6 +21,9 @@ import {
   UNITS,
   type Unit,
 } from '@/lib/types';
+
+/** So viele Vorschläge passen in zwei, drei Zeilen, ohne das Formular zu fluten. */
+const MAX_SUPPLIER_CHIPS = 8;
 
 type Props = {
   initial?: Product;
@@ -36,11 +39,16 @@ function toInput(value: number): string {
 }
 
 export function ProductForm({ initial, defaultBarcode, submitLabel, onSubmit, onCancel }: Props) {
+  const knownSuppliers = useInventoryStore((state) => state.suppliers);
+
+  // Zuletzt benutzte zuerst; ein neues Produkt startet beim häufigsten Lieferanten.
+  const recent = useMemo(() => sortedSuppliers(knownSuppliers), [knownSuppliers]);
+
   const [name, setName] = useState(initial?.name ?? '');
   const [category, setCategory] = useState<Category>(initial?.category ?? 'bier');
   const [unit, setUnit] = useState<Unit>(initial?.unit ?? 'Flasche');
   const [barcode, setBarcode] = useState(initial?.barcode ?? defaultBarcode ?? '');
-  const [supplier, setSupplier] = useState(initial?.supplier ?? SUPPLIERS[0]);
+  const [supplier, setSupplier] = useState(initial?.supplier ?? recent[0]?.name ?? '');
   const [stock, setStock] = useState(toInput(initial?.stock ?? 0));
   const [minStock, setMinStock] = useState(toInput(initial?.minStock ?? 6));
   const [parLevel, setParLevel] = useState(toInput(initial?.parLevel ?? 24));
@@ -49,6 +57,19 @@ export function ProductForm({ initial, defaultBarcode, submitLabel, onSubmit, on
   const [salesPrice, setSalesPrice] = useState(toInput(initial?.salesPrice ?? 0));
   const [deposit, setDeposit] = useState(toInput(initial?.deposit ?? 0));
   const [touched, setTouched] = useState(false);
+
+  /** Vorschläge plus der gerade eingetippte Name, damit die Auswahl sichtbar bleibt. */
+  const supplierChips = useMemo(() => {
+    const names = recent.slice(0, MAX_SUPPLIER_CHIPS).map((entry) => entry.name);
+    const current = supplier.trim();
+    if (
+      current.length > 0 &&
+      !names.some((entry) => entry.toLowerCase() === current.toLowerCase())
+    ) {
+      names.unshift(current);
+    }
+    return names;
+  }, [recent, supplier]);
 
   const nameInvalid = touched && name.trim().length === 0;
 
@@ -180,7 +201,7 @@ export function ProductForm({ initial, defaultBarcode, submitLabel, onSubmit, on
         <View className="gap-4">
           <Typography type="h5">Lieferant & Barcode</Typography>
           <View className="flex-row flex-wrap gap-2">
-            {SUPPLIERS.map((option) => (
+            {supplierChips.map((option) => (
               <Chip
                 key={option}
                 size="md"
@@ -195,6 +216,7 @@ export function ProductForm({ initial, defaultBarcode, submitLabel, onSubmit, on
           <TextField>
             <Label>Lieferant</Label>
             <Input value={supplier} onChangeText={setSupplier} placeholder="Großhandel" />
+            <Description>Neue Namen merkt sich die App für das nächste Produkt</Description>
           </TextField>
           <TextField>
             <Label>Barcode</Label>

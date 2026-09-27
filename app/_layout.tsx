@@ -88,6 +88,13 @@ function RootNavigator() {
         }}
       />
       <Stack.Screen
+        name="notiz/[id]"
+        options={{
+          title: 'Notiz',
+          headerLeft: () => <HeaderBackButton variant="back" fallback="/notizen" />,
+        }}
+      />
+      <Stack.Screen
         name="scan"
         options={{
           title: 'Code scannen',

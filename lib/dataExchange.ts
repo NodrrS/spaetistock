@@ -8,8 +8,10 @@ import {
   type Movement,
   MOVEMENT_REASON_LABELS,
   MOVEMENT_REASONS,
+  type Note,
   type Order,
   type Product,
+  type Supplier,
   type SupplierPrice,
   type Unit,
   UNITS,
@@ -408,6 +410,8 @@ export type BackupPayload = {
   movements: Movement[];
   orders: Order[];
   supplierPrices: SupplierPrice[];
+  suppliers: Supplier[];
+  notes: Note[];
   count: CountSession | null;
 };
 
@@ -472,6 +476,19 @@ const supplierPriceSchema = z.object({
   updatedAt: z.string(),
 });
 
+const supplierSchema = z.object({
+  name: z.string().min(1),
+  lastUsedAt: z.string(),
+});
+
+const noteSchema = z.object({
+  id: z.string().min(1),
+  title: z.string(),
+  body: z.string(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
 const backupSchema = z.object({
   format: z.literal(BACKUP_FORMAT),
   version: z.number(),
@@ -483,6 +500,10 @@ const backupSchema = z.object({
   movements: z.array(movementSchema).optional(),
   orders: z.array(orderSchema).optional(),
   supplierPrices: z.array(supplierPriceSchema).optional(),
+  // Erst ab der Version mit Lieferantenliste und Notizen dabei – ältere
+  // Sicherungen müssen weiter einlesbar bleiben.
+  suppliers: z.array(supplierSchema).optional(),
+  notes: z.array(noteSchema).optional(),
   count: z
     .object({
       id: z.string(),
@@ -499,6 +520,8 @@ export type ParsedBackup = {
   movements: Movement[];
   orders: Order[];
   supplierPrices: SupplierPrice[];
+  suppliers: Supplier[];
+  notes: Note[];
   exportedAt?: string;
 };
 
@@ -530,6 +553,8 @@ export function parseBackupJson(text: string): { data?: ParsedBackup; error?: st
       movements: (value.movements ?? []) satisfies Movement[],
       orders: value.orders ?? [],
       supplierPrices: value.supplierPrices ?? [],
+      suppliers: value.suppliers ?? [],
+      notes: value.notes ?? [],
       exportedAt: value.exportedAt,
     },
   };

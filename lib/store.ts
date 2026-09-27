@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { DEMO_PRODUCTS, DEMO_SUPPLIER_PRICES } from './catalog';
+import { DEMO_PRODUCTS, DEMO_SUPPLIER_PRICES, SUPPLIERS } from './catalog';
 import { findMatchIndex, type ImportRow, type ParsedBackup } from './dataExchange';
 import { roundPrice } from './pricing';
 import {
@@ -9,12 +9,14 @@ import {
   type CountSession,
   type Movement,
   type MovementReason,
+  type Note,
   type Order,
   type OrderLine,
   type OrderUnitMode,
   type Product,
   type ProductDraft,
   reorderQuantity,
+  type Supplier,
   type SupplierPrice,
   type SupplierPriceDraft,
   unitPriceOf,
@@ -29,6 +31,42 @@ function createId(prefix: string): string {
 function materialize(draft: ProductDraft): Product {
   const now = new Date().toISOString();
   return { ...draft, id: createId('p'), createdAt: now, updatedAt: now };
+}
+
+/**
+ * Trägt Namen in die Lieferantenliste ein: neue kommen dazu, bekannte rutschen
+ * mit frischem Datum nach vorn. Groß-/Kleinschreibung entscheidet nicht über
+ * die Gleichheit, damit aus "metro" kein zweiter Eintrag neben "Metro" wird.
+ */
+function withSuppliers(current: Supplier[], names: (string | undefined)[]): Supplier[] {
+  const now = new Date().toISOString();
+  const next = [...current];
+  let changed = false;
+
+  for (const raw of names) {
+    const name = raw?.trim();
+    if (!name) continue;
+    const index = next.findIndex((entry) => entry.name.toLowerCase() === name.toLowerCase());
+    if (index < 0) next.push({ name, lastUsedAt: now });
+    else next[index] = { name: next[index]?.name ?? name, lastUsedAt: now };
+    changed = true;
+  }
+
+  return changed ? next : current;
+}
+
+/** Startliste einer frischen Installation: die bekannten Großhändler. */
+function initialSuppliers(): Supplier[] {
+  const now = new Date().toISOString();
+  return SUPPLIERS.map((name) => ({ name, lastUsedAt: now }));
+}
+
+/** Vorschläge: zuletzt benutzte zuerst, bei gleichem Datum alphabetisch. */
+export function sortedSuppliers(suppliers: Supplier[]): Supplier[] {
+  return [...suppliers].sort((a, b) => {
+    if (a.lastUsedAt !== b.lastUsedAt) return a.lastUsedAt < b.lastUsedAt ? 1 : -1;
+    return a.name.localeCompare(b.name, 'de');
+  });
 }
 
 type Settings = {
@@ -59,6 +97,9 @@ type State = {
   orders: Order[];
   count: CountSession | null;
   supplierPrices: SupplierPrice[];
+  /** Bekannte Lieferanten als eigene Liste, gespeist aus den Produkten. */
+  suppliers: Supplier[];
+  notes: Note[];
   /** Ob Bestellmengen in Gebinden oder in Stück angegeben werden. */
   orderUnitMode: OrderUnitMode;
 
@@ -68,6 +109,14 @@ type State = {
   addProduct: (draft: ProductDraft) => Product;
   updateProduct: (id: string, patch: Partial<ProductDraft>) => void;
   deleteProduct: (id: string) => void;
+
+  /** Merkt sich einen getippten Lieferantennamen für die nächste Produktanlage. */
+  rememberSupplier: (name: string) => void;
+  forgetSupplier: (name: string) => void;
+
+  addNote: (draft: { title: string; body: string }) => Note;
+  updateNote: (id: string, patch: { title?: string; body?: string }) => void;
+  deleteNote: (id: string) => void;
 
   upsertSupplierPrice: (draft: SupplierPriceDraft, id?: string) => void;
   deleteSupplierPrice: (id: string) => void;
@@ -109,6 +158,8 @@ export const useInventoryStore = create<State>()(
       orders: [],
       count: null,
       supplierPrices: [],
+      suppliers: initialSuppliers(),
+      notes: [],
       orderUnitMode: 'gebinde',
 
       setSettings: (patch) => set((state) => ({ settings: { ...state.settings, ...patch } })),
@@ -119,6 +170,7 @@ export const useInventoryStore = create<State>()(
         const product = materialize(draft);
         set((state) => ({
           products: [...state.products, product],
+          suppliers: withSuppliers(state.suppliers, [product.supplier]),
           movements:
             product.stock !== 0
               ? withMovement(state, {
@@ -143,6 +195,7 @@ export const useInventoryStore = create<State>()(
               ? { ...product, ...patch, updatedAt: new Date().toISOString() }
               : product,
           ),
+          suppliers: withSuppliers(state.suppliers, [patch.supplier]),
         })),
 
       deleteProduct: (id) =>
@@ -162,6 +215,38 @@ export const useInventoryStore = create<State>()(
             count: nextCount,
           };
         }),
+
+      rememberSupplier: (name) =>
+        set((state) => ({ suppliers: withSuppliers(state.suppliers, [name]) })),
+
+      forgetSupplier: (name) =>
+        set((state) => ({
+          suppliers: state.suppliers.filter(
+            (entry) => entry.name.toLowerCase() !== name.trim().toLowerCase(),
+          ),
+        })),
+
+      addNote: (draft) => {
+        const now = new Date().toISOString();
+        const note: Note = {
+          id: createId('n'),
+          title: draft.title,
+          body: draft.body,
+          createdAt: now,
+          updatedAt: now,
+        };
+        set((state) => ({ notes: [note, ...state.notes] }));
+        return note;
+      },
+
+      updateNote: (id, patch) =>
+        set((state) => ({
+          notes: state.notes.map((note) =>
+            note.id === id ? { ...note, ...patch, updatedAt: new Date().toISOString() } : note,
+          ),
+        })),
+
+      deleteNote: (id) => set((state) => ({ notes: state.notes.filter((note) => note.id !== id) })),
 
       upsertSupplierPrice: (draft, id) =>
         set((state) => {
@@ -411,11 +496,23 @@ export const useInventoryStore = create<State>()(
           return {
             products: [...state.products, ...additions],
             supplierPrices: [...state.supplierPrices, ...prices],
+            suppliers: withSuppliers(
+              state.suppliers,
+              additions.map((product) => product.supplier),
+            ),
           };
         }),
 
       resetAll: () =>
-        set({ products: [], movements: [], orders: [], count: null, supplierPrices: [] }),
+        set({
+          products: [],
+          movements: [],
+          orders: [],
+          count: null,
+          supplierPrices: [],
+          notes: [],
+          suppliers: initialSuppliers(),
+        }),
 
       applyProductImport: (rows, options) => {
         const summary: ImportSummary = { created: 0, updated: 0, stockChanged: 0, skipped: 0 };
@@ -425,6 +522,8 @@ export const useInventoryStore = create<State>()(
           const products = [...state.products];
           const movements: Movement[] = [];
           const now = new Date().toISOString();
+          // Nur die tatsächlich importierten Namen, sonst verliert die Liste ihre Reihenfolge.
+          const touchedSuppliers: string[] = [];
 
           for (const row of rows) {
             const index = findMatchIndex(products, row);
@@ -449,6 +548,7 @@ export const useInventoryStore = create<State>()(
                 supplier: row.supplier ?? '',
               });
               products.push(product);
+              if (product.supplier) touchedSuppliers.push(product.supplier);
               summary.created += 1;
               if (product.stock !== 0) {
                 summary.stockChanged += 1;
@@ -493,7 +593,10 @@ export const useInventoryStore = create<State>()(
               if (row.deposit !== undefined && row.deposit !== product.deposit) {
                 patch.deposit = row.deposit;
               }
-              if (row.supplier && row.supplier !== product.supplier) patch.supplier = row.supplier;
+              if (row.supplier && row.supplier !== product.supplier) {
+                patch.supplier = row.supplier;
+                touchedSuppliers.push(row.supplier);
+              }
             }
 
             const nextStock = row.stock ?? product.stock;
@@ -527,6 +630,7 @@ export const useInventoryStore = create<State>()(
           return {
             products,
             movements: [...movements, ...state.movements].slice(0, MAX_MOVEMENTS),
+            suppliers: withSuppliers(state.suppliers, touchedSuppliers),
           };
         });
 
@@ -543,19 +647,39 @@ export const useInventoryStore = create<State>()(
           movements: backup.movements.slice(0, MAX_MOVEMENTS),
           orders: backup.orders,
           supplierPrices: backup.supplierPrices,
+          // Ältere Sicherungen kennen beides nicht: dann aus den Produkten ableiten.
+          suppliers:
+            backup.suppliers.length > 0
+              ? backup.suppliers
+              : withSuppliers(
+                  initialSuppliers(),
+                  backup.products.map((product) => product.supplier),
+                ),
+          notes: backup.notes,
           count: null,
         })),
     }),
     {
       name: 'spaeti-inventar',
-      version: 2,
+      version: 3,
       storage: createJSONStorage(() => AsyncStorage),
       migrate: (persisted, version) => {
         const state = (persisted ?? {}) as Partial<State>;
-        if (version < 2) {
-          return { ...state, supplierPrices: state.supplierPrices ?? [] };
+        const migrated =
+          version < 2 ? { ...state, supplierPrices: state.supplierPrices ?? [] } : state;
+        if (version < 3) {
+          // Lieferanten gab es bisher nur als Freitext am Produkt – von dort einsammeln,
+          // damit der bestehende Kunde seine Namen sofort als Vorschläge sieht.
+          return {
+            ...migrated,
+            notes: migrated.notes ?? [],
+            suppliers: withSuppliers(
+              initialSuppliers(),
+              (migrated.products ?? []).map((product) => product.supplier),
+            ),
+          };
         }
-        return state;
+        return migrated;
       },
       partialize: (state) => ({
         settings: state.settings,
@@ -564,6 +688,8 @@ export const useInventoryStore = create<State>()(
         orders: state.orders,
         count: state.count,
         supplierPrices: state.supplierPrices,
+        suppliers: state.suppliers,
+        notes: state.notes,
         orderUnitMode: state.orderUnitMode,
       }),
     },

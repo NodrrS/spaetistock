@@ -77,6 +77,8 @@ function LockScreen({
           movements: state.movements,
           orders: state.orders,
           supplierPrices: state.supplierPrices,
+          suppliers: state.suppliers,
+          notes: state.notes,
           count: state.count,
         }),
         'application/json',

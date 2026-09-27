@@ -46,6 +46,43 @@ export type Product = {
 
 export type ProductDraft = Omit<Product, 'id' | 'createdAt' | 'updatedAt'>;
 
+/**
+ * Ein Lieferant als eigener Eintrag statt nur als Freitext am Produkt. Dadurch
+ * überlebt ein selbst eingetippter Name das Löschen des letzten Produkts und
+ * kann beim nächsten Anlegen als Vorschlag auftauchen.
+ */
+export type Supplier = {
+  name: string;
+  /** Zuletzt an einem Produkt verwendet – sortiert die Vorschläge. */
+  lastUsedAt: string;
+};
+
+/** Freie Notiz, wie im Notizblock neben der Kasse. */
+export type Note = {
+  id: string;
+  title: string;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** Erste nicht leere Zeile des Textes, für die Vorschau in der Liste. */
+export function notePreview(note: Note): string {
+  const line = note.body
+    .split('\n')
+    .map((value) => value.trim())
+    .find((value) => value.length > 0);
+  return line ?? '';
+}
+
+/** Überschrift für die Liste – bei leerem Titel die erste Textzeile. */
+export function noteTitle(note: Note): string {
+  const title = note.title.trim();
+  if (title.length > 0) return title;
+  const preview = notePreview(note);
+  return preview.length > 0 ? preview : 'Ohne Titel';
+}
+
 /** Ein Angebot eines Lieferanten für ein Produkt: Preis pro Gebinde plus Gebindegröße. */
 export type SupplierPrice = {
   id: string;

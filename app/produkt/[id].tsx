@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import {
   Minus,
+  NotebookPen,
   PackagePlus,
   Pencil,
   Printer,
@@ -23,6 +24,7 @@ import { SupplierPriceSection } from '@/components/spaeti/SupplierPriceSection';
 import { encodeEan, nextInternalBarcode } from '@/lib/barcode';
 import { formatDateTime, formatDelta, formatEuro } from '@/lib/format';
 import { hapticSuccess, hapticTap } from '@/lib/haptics';
+import { productNoteDraft } from '@/lib/notes';
 import { selectProductById, useInventoryStore } from '@/lib/store';
 import { goBackOrReplace } from '@/lib/navigation';
 import { CATEGORY_LABELS, MOVEMENT_REASON_LABELS, reorderQuantity } from '@/lib/types';
@@ -50,6 +52,7 @@ export default function ProduktDetailScreen() {
   const adjustStock = useInventoryStore((state) => state.adjustStock);
   const updateProduct = useInventoryStore((state) => state.updateProduct);
   const deleteProduct = useInventoryStore((state) => state.deleteProduct);
+  const addNote = useInventoryStore((state) => state.addNote);
   const setBarcode = useInventoryStore((state) => state.setBarcode);
 
   const [editing, setEditing] = useState(false);
@@ -184,6 +187,18 @@ export default function ProduktDetailScreen() {
             >
               <Minus color={foreground} size={16} />
               <Button.Label>Schwund</Button.Label>
+            </Button>
+            <Button
+              size="sm"
+              variant="tertiary"
+              onPress={() => {
+                hapticTap();
+                const note = addNote(productNoteDraft(product));
+                router.push({ pathname: '/notiz/[id]', params: { id: note.id } });
+              }}
+            >
+              <NotebookPen color={foreground} size={16} />
+              <Button.Label>Notiz</Button.Label>
             </Button>
           </View>
 

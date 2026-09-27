@@ -1,4 +1,4 @@
-import { ClipboardList, Package, Settings, Sigma } from 'lucide-react-native';
+import { ClipboardList, NotebookPen, Package, Settings, Sigma } from 'lucide-react-native';
 import { Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useThemeColor } from 'heroui-native';
@@ -51,6 +51,13 @@ export default function TabLayout() {
           options={{
             title: 'Bestellung',
             tabBarIcon: ({ color, size }) => <ClipboardList color={color} size={size ?? 24} />,
+          }}
+        />
+        <Tabs.Screen
+          name="notizen"
+          options={{
+            title: 'Notizen',
+            tabBarIcon: ({ color, size }) => <NotebookPen color={color} size={size ?? 24} />,
           }}
         />
         <Tabs.Screen

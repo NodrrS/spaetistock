@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { FlashList } from '@shopify/flash-list';
 import * as Clipboard from 'expo-clipboard';
+import { useRouter } from 'expo-router';
 import {
   ChevronDown,
   ChevronUp,
   Copy,
+  NotebookPen,
   PackageCheck,
   Plus,
   Share2,
@@ -33,6 +35,7 @@ import {
   formatUnits,
 } from '@/lib/format';
 import { hapticSuccess, hapticTap } from '@/lib/haptics';
+import { orderNoteDraft } from '@/lib/notes';
 import { type ShareResult, shareText } from '@/lib/shareText';
 import { lowStockProducts, reorderLines, useInventoryStore } from '@/lib/store';
 import {
@@ -83,12 +86,14 @@ function manualLine(product: Product): OrderLine {
 }
 
 export default function BestellungScreen() {
+  const router = useRouter();
   const products = useInventoryStore((state) => state.products);
   const orders = useInventoryStore((state) => state.orders);
   const storeName = useInventoryStore((state) => state.settings.storeName);
   const createOrder = useInventoryStore((state) => state.createOrder);
   const receiveOrder = useInventoryStore((state) => state.receiveOrder);
   const deleteOrder = useInventoryStore((state) => state.deleteOrder);
+  const addNote = useInventoryStore((state) => state.addNote);
   const unitMode = useInventoryStore((state) => state.orderUnitMode);
   const setUnitMode = useInventoryStore((state) => state.setOrderUnitMode);
 
@@ -617,6 +622,19 @@ export default function BestellungScreen() {
               {order.receivedAt ? `Geliefert ${formatDateTime(order.receivedAt)}` : 'Geliefert'}
             </Typography>
           )}
+          <Button
+            isIconOnly
+            size="sm"
+            variant="ghost"
+            accessibilityLabel={`Bestellung ${order.supplier} zu den Notizen schicken`}
+            onPress={() => {
+              hapticTap();
+              const note = addNote(orderNoteDraft(order, unitMode));
+              router.push({ pathname: '/notiz/[id]', params: { id: note.id } });
+            }}
+          >
+            <NotebookPen color={muted} size={16} />
+          </Button>
           <Button
             isIconOnly
             size="sm"
