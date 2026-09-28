@@ -7,7 +7,6 @@ node_modules/
 # Expo
 .expo/
 dist/
-dist-test/
 web-build/
 
 # Native

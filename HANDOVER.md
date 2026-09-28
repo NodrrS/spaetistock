@@ -41,8 +41,22 @@ That date is when it locks. Write it down.
 The app is now sitting in a folder called `dist`. Upload it:
 
 ```bash
-npx wrangler pages deploy dist --project-name brudispaeti
+npm run deploy
 ```
+
+This uploads `dist` twice, in this order:
+
+1. to **`brudispaeti.pages.dev`** — his app (always with `--branch main`)
+2. to **`spaetistock.pages.dev`** — an identical copy for you to look at
+
+After each upload it checks that the address really serves the new build. If a check
+fails, it stops with an error instead of pretending it worked. (Without the fixed branch,
+wrangler uses whatever Git branch you are on — from any branch other than `main` the
+upload silently lands in a preview and he gets nothing.)
+
+> **Never open `brudispaeti.pages.dev` yourself.** Web Analytics is switched on there, and
+> with a single real user every visit of yours distorts his numbers. The copy on
+> `spaetistock.pages.dev` has its own statistics — look there instead.
 
 > The Cloudflare project `brudispaeti` is **already created and live** — this is his
 > personal address, separate from any future customer. Each customer gets their own
@@ -69,7 +83,8 @@ makes a new one every time you deploy.
 
 ### Step 3 — Test it yourself first
 
-Open that link **on your own phone**, before you go. Check:
+Open the copy **`https://spaetistock.pages.dev`** on your own phone, before you go — not
+his address (see above). It runs exactly the same build. Check:
 
 - [ ] The stock list loads
 - [ ] Bottom tabs work (Bestand / Zählen / Bestellung / Einstellungen)
@@ -155,7 +170,7 @@ When he pays:
 ```bash
 cd ~/Desktop/apps/refill/spaetistock
 npm run renew
-npx wrangler pages deploy dist --project-name brudispaeti
+npm run deploy
 ```
 
 Two commands. `npm run renew` always sets the lock 30 days from **today**, so you never
@@ -227,8 +242,11 @@ EXPO_PUBLIC_CONTACT="Nodirbek, 0170 1234567" npm run renew
 # renew only (keeps the number you set last time)
 npm run renew
 
-# put it online (same command every time)
-npx wrangler pages deploy dist --project-name brudispaeti
+# put it online: his app + your copy, both checked (same command every time)
+npm run deploy
+
+# fallback if the script is broken — only his app, branch fixed
+npx wrangler pages deploy dist --project-name brudispaeti --branch main
 
 # different trial length, just this once
 EXPO_PUBLIC_TRIAL_DAYS=14 npm run renew
