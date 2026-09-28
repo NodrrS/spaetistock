@@ -49,6 +49,7 @@ export default function DatenScreen() {
   const supplierPrices = useInventoryStore((state) => state.supplierPrices);
   const suppliers = useInventoryStore((state) => state.suppliers);
   const notes = useInventoryStore((state) => state.notes);
+  const daily = useInventoryStore((state) => state.daily);
   const applyProductImport = useInventoryStore((state) => state.applyProductImport);
   const restoreBackup = useInventoryStore((state) => state.restoreBackup);
 
@@ -239,6 +240,7 @@ export default function DatenScreen() {
                   supplierPrices,
                   suppliers,
                   notes,
+                  daily,
                   count,
                 }),
               )

@@ -79,6 +79,7 @@ function LockScreen({
           supplierPrices: state.supplierPrices,
           suppliers: state.suppliers,
           notes: state.notes,
+          daily: state.daily,
           count: state.count,
         }),
         'application/json',

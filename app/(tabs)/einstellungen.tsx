@@ -25,6 +25,7 @@ import { StatTile } from '@/components/spaeti/StatTile';
 import { formatEuro } from '@/lib/format';
 import { useInventoryStore } from '@/lib/store';
 import { CONTACT, trialDaysLeft, trialEnd } from '@/lib/trial';
+import { PLAYGROUND } from '@/lib/trialConfig';
 import { stockLevel } from '@/lib/types';
 
 export default function EinstellungenScreen() {
@@ -36,6 +37,7 @@ export default function EinstellungenScreen() {
   const orders = useInventoryStore((state) => state.orders);
   const supplierPrices = useInventoryStore((state) => state.supplierPrices);
   const seedDemoData = useInventoryStore((state) => state.seedDemoData);
+  const seedDemoHistory = useInventoryStore((state) => state.seedDemoHistory);
   const resetAll = useInventoryStore((state) => state.resetAll);
 
   const [resetOpen, setResetOpen] = useState(false);
@@ -148,6 +150,25 @@ export default function EinstellungenScreen() {
           <Typography type="body-xs" className="text-muted">
             Fügt typische Späti-Artikel hinzu, ohne bestehende Produkte zu überschreiben.
           </Typography>
+
+          {PLAYGROUND ? (
+            <>
+              <Button
+                variant="secondary"
+                onPress={() => {
+                  seedDemoHistory();
+                  router.push('/auswertung');
+                }}
+              >
+                <History color={muted} size={18} />
+                <Button.Label>Demo-Verlauf (60 Tage) erzeugen</Button.Label>
+              </Button>
+              <Typography type="body-xs" className="text-muted">
+                Nur im Playground: erfindet Verkäufe, Lieferungen und Inventuren für die Auswertung.
+                Ersetzt vorhandene Tagessummen.
+              </Typography>
+            </>
+          ) : null}
 
           <Separator />
 

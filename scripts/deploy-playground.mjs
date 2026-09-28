@@ -74,6 +74,7 @@ try {
   run('node', ['scripts/set-trial.mjs'], {
     ...trialEnv,
     EXPO_PUBLIC_CONTACT: 'Playground',
+    EXPO_PUBLIC_PLAYGROUND: '1',
   });
   const expected = /TRIAL_ENDS_AT = '([\d-]+)'/.exec(readFileSync(trialConfigUrl, 'utf8'))?.[1];
 

@@ -40,6 +40,12 @@ try {
     );
   }
 
+  if (/PLAYGROUND = true/.test(readFileSync('lib/trialConfig.ts', 'utf8'))) {
+    throw new Error(
+      'lib/trialConfig.ts steht auf PLAYGROUND – das ist kein Kunden-Build. Neu bauen: npm run renew',
+    );
+  }
+
   // Dieselbe Prüfung wie nach dem Build: steckt das Enddatum aus lib/trialConfig.ts
   // wirklich in dist/? Fängt einen veralteten oder fremden Build ab.
   run('node', ['scripts/verify-build.mjs']);

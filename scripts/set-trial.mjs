@@ -44,6 +44,8 @@ if (process.env.EXPO_PUBLIC_TRIAL_ENDS_AT) {
   endsAt = isoDateInDays(days);
 }
 const contact = (process.env.EXPO_PUBLIC_CONTACT ?? DEFAULT_CONTACT).trim();
+// Nur scripts/deploy-playground.mjs setzt das. Kunden-Builds sind immer false.
+const playground = process.env.EXPO_PUBLIC_PLAYGROUND === '1';
 
 if (!/^\d{4}-\d{2}-\d{2}$/.test(endsAt)) {
   console.error(`set-trial: EXPO_PUBLIC_TRIAL_ENDS_AT muss YYYY-MM-DD sein, war: "${endsAt}"`);
@@ -69,8 +71,13 @@ try {
 
 const currentEndsAt = /TRIAL_ENDS_AT = '([^']*)'/.exec(current)?.[1];
 const currentContact = /CONTACT = '([^']*)'/.exec(current)?.[1];
+const currentPlayground = /PLAYGROUND = (true|false)/.exec(current)?.[1];
 
-if (currentEndsAt === endsAt && currentContact === contact) {
+if (
+  currentEndsAt === endsAt &&
+  currentContact === contact &&
+  currentPlayground === String(playground)
+) {
   console.log(`set-trial: unverändert (Testphase bis ${endsAt}).`);
   process.exit(0);
 }
@@ -86,6 +93,10 @@ writeFileSync(
 export const TRIAL_ENDS_AT = '${endsAt}';
 export const CONTACT = '${contact.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}';
 export const BUILT_AT = '${builtAt}';
+// Playground-Build (spaetistock.pages.dev): schaltet Entwicklerhilfen wie den Demo-Verlauf frei.
+export const PLAYGROUND = ${playground};
 `,
 );
-console.log(`set-trial: Testphase bis ${endsAt}, Kontakt "${contact}".`);
+console.log(
+  `set-trial: Testphase bis ${endsAt}, Kontakt "${contact}"${playground ? ', PLAYGROUND' : ''}.`,
+);
