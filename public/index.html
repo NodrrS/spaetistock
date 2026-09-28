@@ -9,6 +9,12 @@
   Carries the PWA install contract: the manifest link for Android/Chrome and the
   apple-* tags iOS Safari needs (iOS ignores most of the manifest). Keep the app
   identity in public/manifest.json in sync with the name in app.config.ts.
+
+  Cloudflare Web Analytics is switched on for the Pages project, so Cloudflare
+  injects its beacon into this page at deploy time – it is deliberately not in
+  this file. The installed PWA serves this page from the service-worker cache,
+  so a deploy only reaches existing installs if dist/sw.js changes too; a
+  byte-identical rebuild would leave them on the cached page without the beacon.
 -->
 <html lang="%LANG_ISO_CODE%">
   <head>
