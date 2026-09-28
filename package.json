@@ -16,7 +16,8 @@
     "start": "expo start",
     "serve:dist": "node scripts/serve-dist.mjs 8090",
     "set-trial": "node scripts/set-trial.mjs",
-    "renew": "npm run build:pwa"
+    "renew": "npm run build:pwa",
+    "deploy:test": "node scripts/deploy-test.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "~0.4.2",
