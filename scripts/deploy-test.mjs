@@ -25,6 +25,12 @@ const { generateSW } = require('workbox-build');
 const baseConfig = require('../workbox-config.js');
 
 const PROJECT = process.env.TEST_PROJECT ?? 'spaetistock';
+/**
+ * Produktions-Branch des Test-Projekts. Ohne --branch nimmt wrangler den aktuellen
+ * Git-Branch (main) – bei spaetistock ist Produktion aber "production", der Deploy
+ * landete dann still in einer Vorschau statt unter spaetistock.pages.dev.
+ */
+const BRANCH = process.env.TEST_BRANCH ?? 'production';
 /** Projekte, auf denen echte Kunden sitzen – dorthin geht nie ein Test-Build. */
 const CUSTOMER_PROJECTS = ['brudispaeti'];
 const OUT = 'dist-test';
@@ -40,6 +46,26 @@ const run = (cmd, args, env = {}) =>
 
 const trialConfigUrl = new URL('../lib/trialConfig.ts', import.meta.url);
 const originalTrialConfig = readFileSync(trialConfigUrl, 'utf8');
+
+/**
+ * Prüft, ob die feste Adresse wirklich den eben gebauten Stand ausliefert. Ein Deploy
+ * kann "erfolgreich" sein und trotzdem nur in einer Vorschau landen.
+ */
+async function verifyLive(url, localHtml) {
+  const bundle = /entry-[a-f0-9]+\.js/.exec(localHtml)?.[0];
+  for (let attempt = 1; attempt <= 6; attempt += 1) {
+    const html = await fetch(url, { cache: 'no-store' }).then((res) => res.text());
+    if (bundle && html.includes(bundle) && html.includes(`<title>${LABEL}</title>`)) {
+      console.log(`deploy-test: live unter ${url} – Prüfung ok.`);
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+  }
+  throw new Error(
+    `${url} liefert nicht den neuen Build aus (${bundle}). Landete der Deploy in einer ` +
+      `Vorschau? Produktions-Branch des Projekts prüfen und TEST_BRANCH setzen.`,
+  );
+}
 
 try {
   const trialEnv = process.env.EXPO_PUBLIC_TRIAL_ENDS_AT
@@ -97,9 +123,11 @@ try {
       OUT,
       '--project-name',
       PROJECT,
+      '--branch',
+      BRANCH,
       '--commit-dirty=true',
     ]);
-    console.log(`deploy-test: live unter https://${PROJECT}.pages.dev`);
+    await verifyLive(`https://${PROJECT}.pages.dev/`, readFileSync(htmlPath, 'utf8'));
   }
 } finally {
   writeFileSync(trialConfigUrl, originalTrialConfig);
