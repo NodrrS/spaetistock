@@ -44,19 +44,28 @@ The app is now sitting in a folder called `dist`. Upload it:
 npm run deploy
 ```
 
-This uploads `dist` twice, in this order:
+This uploads `dist` to **`brudispaeti.pages.dev`** and then checks that the address really
+serves the new build. If the check fails, it stops with an error instead of pretending it
+worked. Two safety locks are built in:
 
-1. to **`brudispaeti.pages.dev`** — his app (always with `--branch main`)
-2. to **`spaetistock.pages.dev`** — an identical copy for you to look at
-
-After each upload it checks that the address really serves the new build. If a check
-fails, it stops with an error instead of pretending it worked. (Without the fixed branch,
-wrangler uses whatever Git branch you are on — from any branch other than `main` the
-upload silently lands in a preview and he gets nothing.)
+- It only runs from the Git branch **`main`**. New features are built on other branches and
+  go to the playground (see below) — a customer deploy from there would ship unfinished work.
+- It always uploads with **`--branch main`**. Without that, wrangler uses whatever Git branch
+  you are on, and the upload silently lands in a preview — he gets nothing.
 
 > **Never open `brudispaeti.pages.dev` yourself.** Web Analytics is switched on there, and
-> with a single real user every visit of yours distorts his numbers. The copy on
-> `spaetistock.pages.dev` has its own statistics — look there instead.
+> with a single real user every visit of yours distorts his numbers. To know the upload
+> worked, trust the automatic check above — it does not count as a visit.
+
+**Playground:** new features are tried out on **`spaetistock.pages.dev`** before he gets them:
+
+```bash
+npm run deploy:playground
+```
+
+It builds into its own folder (`dist-playground`, never `dist`), runs for 365 days and shows
+up on a phone as **"Späti TEST"**, so it cannot be confused with his app. It has its own
+statistics too.
 
 > The Cloudflare project `brudispaeti` is **already created and live** — this is his
 > personal address, separate from any future customer. Each customer gets their own
@@ -83,8 +92,9 @@ makes a new one every time you deploy.
 
 ### Step 3 — Test it yourself first
 
-Open the copy **`https://spaetistock.pages.dev`** on your own phone, before you go — not
-his address (see above). It runs exactly the same build. Check:
+Run `npm run deploy:playground` and open **`https://spaetistock.pages.dev`** on your own
+phone, before you go — not his address (see above). Right after a customer deploy from
+`main` it runs the same code, only with a longer trial and the name "Späti TEST". Check:
 
 - [ ] The stock list loads
 - [ ] Bottom tabs work (Bestand / Zählen / Bestellung / Einstellungen)
@@ -242,8 +252,11 @@ EXPO_PUBLIC_CONTACT="Nodirbek, 0170 1234567" npm run renew
 # renew only (keeps the number you set last time)
 npm run renew
 
-# put it online: his app + your copy, both checked (same command every time)
+# put it online for him, checked (same command every time, only from branch main)
 npm run deploy
+
+# try new features on the playground spaetistock.pages.dev
+npm run deploy:playground
 
 # fallback if the script is broken — only his app, branch fixed
 npx wrangler pages deploy dist --project-name brudispaeti --branch main

@@ -17,7 +17,8 @@
     "serve:dist": "node scripts/serve-dist.mjs 8090",
     "set-trial": "node scripts/set-trial.mjs",
     "renew": "npm run build:pwa",
-    "deploy": "node scripts/deploy.mjs"
+    "deploy": "node scripts/deploy.mjs",
+    "deploy:playground": "node scripts/deploy-playground.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "~0.4.2",

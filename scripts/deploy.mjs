@@ -1,26 +1,24 @@
 /**
- * Kunden-Deploy: lädt den fertigen Build aus dist/ hoch – zuerst zum Kunden, danach
- * byte-gleich auf die Spiegelung spaetistock.pages.dev.
+ * Kunden-Deploy: lädt den fertigen Build aus dist/ auf brudispaeti.pages.dev.
  *
- * Die Spiegelung ist die Adresse, unter der du dir ansiehst, was der Kunde gerade hat,
- * ohne seine Web-Analytics-Zahlen mit eigenen Besuchen zu verfälschen. Weil beide aus
- * demselben dist/ kommen, kann sie nie vor- oder nachlaufen.
+ * Zwei Sperren gegen die Fehler, die hier wirklich passieren können:
+ * - nur vom Git-Branch main: Neue Funktionen entstehen auf anderen Branches und gehen
+ *   auf den Playground (npm run deploy:playground). Ein Kunden-Deploy von dort würde
+ *   halbfertige Arbeit ausliefern;
+ * - fester Pages-Branch main: wrangler nimmt sonst den aktuellen Git-Branch, und ein
+ *   Deploy landet still in einer Vorschau statt in Produktion.
  *
- * Der Branch steht fest im Skript: wrangler nimmt sonst den aktuellen Git-Branch, und
- * ein Deploy vom falschen Branch landet still in einer Vorschau statt in Produktion.
- * Nach jedem Upload wird geprüft, ob die feste Adresse wirklich das neue Bundle liefert
- * (per fetch – das führt kein JavaScript aus und zählt nicht als Besuch).
+ * Danach wird geprüft, ob die feste Adresse wirklich das neue Bundle liefert (per fetch –
+ * das führt kein JavaScript aus und zählt nicht in seiner Web-Analytics-Statistik).
  *
  *   npm run renew     # bauen, Testphase 30 Tage ab heute
- *   npm run deploy    # hochladen: Kunde, dann Spiegelung
+ *   npm run deploy    # hochladen zum Kunden
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
-const TARGETS = [
-  { project: 'brudispaeti', branch: 'main', role: 'Kunde' },
-  { project: 'spaetistock', branch: 'production', role: 'Spiegelung' },
-];
+const TARGETS = [{ project: 'brudispaeti', branch: 'main', role: 'Kunde' }];
+const RELEASE_BRANCH = 'main';
 
 const run = (cmd, args) => execFileSync(cmd, args, { stdio: 'inherit' });
 
@@ -34,6 +32,14 @@ async function verifyLive(url, bundle) {
 }
 
 try {
+  const gitBranch = execFileSync('git', ['branch', '--show-current'], { encoding: 'utf8' }).trim();
+  if (gitBranch !== RELEASE_BRANCH) {
+    throw new Error(
+      `Kunden-Deploys nur vom Branch ${RELEASE_BRANCH} – du bist auf "${gitBranch || 'keinem Branch'}". ` +
+        `Neues gehört auf den Playground: npm run deploy:playground`,
+    );
+  }
+
   // Dieselbe Prüfung wie nach dem Build: steckt das Enddatum aus lib/trialConfig.ts
   // wirklich in dist/? Fängt einen veralteten oder fremden Build ab.
   run('node', ['scripts/verify-build.mjs']);
