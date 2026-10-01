@@ -39,30 +39,205 @@
 
 @layer theme {
   :root {
+    /*
+     * Heller Glossy-Look: Pastellverlauf, milchige Glasflächen, dunkle Schrift.
+     * Akzent und Verlauf (--accent, --accent-from/-to) setzt lib/appearance.ts
+     * zur Laufzeit je nach gewählter Farbe; die Werte hier sind der Pink-Standard.
+     */
     @variant light {
-      /* Späti kiosk orange */
-      --accent: oklch(0.63 0.185 47);
+      --background: transparent;
+      --foreground: oklch(0.22 0.04 310);
+
+      --surface: oklch(1 0 0 / 0.55);
+      --surface-secondary: oklch(1 0 0 / 0.7);
+      --surface-tertiary: oklch(1 0 0 / 0.8);
+
+      --overlay: oklch(0.99 0.01 320 / 0.95);
+      --backdrop: oklch(0.3 0.05 310 / 0.3);
+
+      --muted: oklch(0.47 0.04 310);
+
+      --default: oklch(1 0 0 / 0.6);
+      --default-foreground: oklch(0.22 0.04 310);
+
+      --accent: oklch(0.6 0.24 350);
       --accent-foreground: oklch(0.99 0 0);
+      --accent-from: oklch(0.76 0.2 355);
+      --accent-to: oklch(0.58 0.25 300);
       --focus: var(--accent);
-      --success: oklch(0.62 0.16 149);
+
+      --field-background: oklch(1 0 0 / 0.6);
+      --field-border: oklch(0.4 0.05 310 / 0.15);
+
+      --success: oklch(0.6 0.16 150);
       --success-foreground: oklch(0.99 0 0);
-      --warning: oklch(0.72 0.17 72);
-      --warning-foreground: oklch(0.21 0.01 60);
+      --warning: oklch(0.7 0.16 70);
+      --warning-foreground: oklch(0.21 0.03 60);
       --danger: oklch(0.58 0.22 25);
       --danger-foreground: oklch(0.99 0 0);
+
+      --segment: oklch(1 0 0 / 0.9);
+      --border: oklch(1 0 0 / 0.75);
+      --separator: oklch(0.3 0.04 310 / 0.12);
+
+      --surface-shadow:
+        inset 0 1px 0 0 oklch(1 0 0 / 0.9), 0 10px 30px -14px oklch(0.4 0.12 320 / 0.35);
+      --overlay-shadow:
+        inset 0 1px 0 0 oklch(1 0 0 / 0.9), 0 20px 50px -10px oklch(0.3 0.1 310 / 0.35);
     }
 
+    /*
+     * Glossy-Look: dunkles Aubergine, Glasflächen aus halbtransparentem Weiß,
+     * Pink/Violett als Akzent. --background ist durchsichtig, damit die
+     * Leuchtblasen aus GlowBackground hinter allen Screens sichtbar sind.
+     * Die Ampelfarben bleiben kräftig und klar unterscheidbar vom Pink.
+     */
     @variant dark {
-      --accent: oklch(0.68 0.185 47);
-      --accent-foreground: oklch(0.15 0.01 60);
+      --background: transparent;
+      --foreground: oklch(0.98 0.01 320);
+
+      --surface: oklch(1 0 0 / 0.08);
+      --surface-secondary: oklch(1 0 0 / 0.12);
+      --surface-tertiary: oklch(1 0 0 / 0.16);
+
+      --overlay: oklch(0.24 0.07 305 / 0.94);
+      --backdrop: oklch(0.1 0.04 300 / 0.55);
+
+      --muted: oklch(0.8 0.04 315);
+
+      --default: oklch(1 0 0 / 0.1);
+      --default-foreground: oklch(0.98 0.01 320);
+
+      --accent: oklch(0.7 0.24 345);
+      --accent-foreground: oklch(0.99 0 0);
+      --accent-from: oklch(0.76 0.2 355);
+      --accent-to: oklch(0.58 0.25 300);
       --focus: var(--accent);
-      --success: oklch(0.7 0.17 149);
-      --success-foreground: oklch(0.15 0.01 60);
-      --warning: oklch(0.78 0.16 72);
-      --warning-foreground: oklch(0.18 0.01 60);
-      --danger: oklch(0.65 0.23 25);
+
+      --field-background: oklch(1 0 0 / 0.08);
+      --field-border: oklch(1 0 0 / 0.14);
+
+      --success: oklch(0.8 0.19 155);
+      --success-foreground: oklch(0.18 0.04 155);
+      --warning: oklch(0.86 0.16 85);
+      --warning-foreground: oklch(0.2 0.04 85);
+      --danger: oklch(0.68 0.22 25);
       --danger-foreground: oklch(0.99 0 0);
+
+      --segment: oklch(1 0 0 / 0.18);
+      --border: oklch(1 0 0 / 0.14);
+      --separator: oklch(1 0 0 / 0.12);
+
+      --surface-shadow:
+        inset 0 1px 0 0 oklch(1 0 0 / 0.18), 0 10px 30px -12px oklch(0.1 0.08 300 / 0.6);
+      --overlay-shadow: inset 0 1px 0 0 oklch(1 0 0 / 0.2), 0 20px 50px -10px oklch(0 0 0 / 0.6);
     }
+  }
+}
+
+/*
+ * Glas & Glanz (nur Web/PWA – nativ ignoriert backdrop-filter).
+ * Hängt an den vorhandenen Utility-Klassen, damit alle Karten der App
+ * den Look bekommen, ohne jede Datei anzufassen.
+ */
+.bg-surface,
+.bg-overlay {
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: var(--surface-shadow);
+}
+
+.bg-overlay {
+  box-shadow: var(--overlay-shadow);
+}
+
+.bg-accent {
+  background-image: linear-gradient(
+    135deg,
+    var(--accent-from) 0%,
+    var(--accent) 45%,
+    var(--accent-to) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 0 oklch(1 0 0 / 0.35),
+    0 8px 24px -6px color-mix(in oklab, var(--accent) 65%, transparent);
+}
+
+.bg-default {
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 0 oklch(1 0 0 / 0.12);
+}
+
+html,
+body {
+  background-color: #150a22;
+}
+
+/*
+ * Knopf-Animationen: beim Drücken einsinken, beim Loslassen federnd
+ * zurückspringen (Overshoot-Kurve). Gilt für alle Pressables im Web.
+ */
+[role='button'],
+[role='tab'],
+[role='switch'] {
+  transition:
+    scale 260ms cubic-bezier(0.34, 1.8, 0.64, 1),
+    filter 160ms ease,
+    box-shadow 160ms ease;
+  will-change: scale;
+}
+
+[role='button']:active,
+[role='tab']:active,
+[role='switch']:active {
+  /* `scale` statt `transform`: HeroUI setzt inline eigene transforms, die würden
+     ein transform hier überschreiben – `scale` kombiniert sich damit. */
+  scale: 0.94;
+  transition-duration: 90ms;
+  filter: brightness(1.12);
+}
+
+@media (hover: hover) {
+  [role='button']:hover {
+    filter: brightness(1.06);
+  }
+}
+
+/* Primärknöpfe: Glanzstreifen läuft beim Drücken einmal über den Verlauf.
+   Kein position hier – RNW-Views sind schon relative, und der schwebende
+   „+ Produkt“-Knopf braucht sein absolute. */
+.bg-accent {
+  overflow: hidden;
+}
+
+.bg-accent::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, oklch(1 0 0 / 0.45) 50%, transparent 70%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+
+.bg-accent:active::after {
+  animation: glossy-shine 520ms ease-out;
+}
+
+@keyframes glossy-shine {
+  to {
+    transform: translateX(120%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [role='button'],
+  [role='tab'],
+  [role='switch'] {
+    transition: none;
+  }
+  .bg-accent:active::after {
+    animation: none;
   }
 }
 

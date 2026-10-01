@@ -20,6 +20,7 @@ import {
   useThemeColor,
 } from 'heroui-native';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { AppearanceSection } from '@/components/spaeti/AppearanceSection';
 import { ConfirmDialog } from '@/components/spaeti/ConfirmDialog';
 import { StatTile } from '@/components/spaeti/StatTile';
 import { formatEuro } from '@/lib/format';
@@ -79,6 +80,8 @@ export default function EinstellungenScreen() {
             />
           </TextField>
         </View>
+
+        <AppearanceSection />
 
         <View className="gap-3">
           <Typography type="h5">Kennzahlen</Typography>

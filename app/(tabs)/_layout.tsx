@@ -3,9 +3,11 @@ import { Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useThemeColor } from 'heroui-native';
 import { useUniwind } from 'uniwind';
+import { useResolvedAppearance } from '@/lib/appearance';
 
 export default function TabLayout() {
   const { theme } = useUniwind();
+  const { base } = useResolvedAppearance();
   const [background, foreground, border, accent, muted] = useThemeColor([
     'background',
     'foreground',
@@ -25,8 +27,11 @@ export default function TabLayout() {
           headerShadowVisible: false,
           sceneStyle: { backgroundColor: background },
           tabBarStyle: {
-            backgroundColor: background,
+            backgroundColor:
+              base === 'dark' ? 'rgba(29, 11, 46, 0.55)' : 'rgba(255, 255, 255, 0.55)',
             borderTopColor: border,
+            // Web/PWA: Glas-Leiste über den Leuchtblasen.
+            ...({ backdropFilter: 'blur(20px) saturate(160%)' } as object),
           },
           tabBarActiveTintColor: accent,
           tabBarInactiveTintColor: muted,
