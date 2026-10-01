@@ -72,6 +72,7 @@ export default function BestandScreen() {
   }, [products, category, onlyLow, query, sort]);
 
   const trialNote = trialWarning();
+  const openAnalytics = () => router.push('/auswertung');
 
   const header = (
     <View className="gap-4 pb-3">
@@ -100,11 +101,15 @@ export default function BestandScreen() {
       <View className="flex-row gap-3">
         <StatTile
           label="Produkte"
+          onPress={openAnalytics}
+          accessibilityLabel="Produkte – Auswertung öffnen"
           value={String(products.length)}
           icon={<Package color={muted} size={14} />}
         />
         <StatTile
           label="Nachordern"
+          onPress={openAnalytics}
+          accessibilityLabel="Nachordern – Auswertung öffnen"
           value={String(stats.low)}
           hint={stats.empty > 0 ? `${stats.empty} leer` : 'alles da'}
           tone={stats.low > 0 ? 'warning' : 'success'}
@@ -112,6 +117,8 @@ export default function BestandScreen() {
         />
         <StatTile
           label="Warenwert"
+          onPress={openAnalytics}
+          accessibilityLabel="Warenwert – Auswertung öffnen"
           value={formatEuro(stats.value)}
           hint="Einkauf"
           icon={<Wallet color={muted} size={14} />}

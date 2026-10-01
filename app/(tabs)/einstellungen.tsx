@@ -26,6 +26,8 @@ import { StatTile } from '@/components/spaeti/StatTile';
 import { formatEuro } from '@/lib/format';
 import { useInventoryStore } from '@/lib/store';
 import { CONTACT, trialDaysLeft, trialEnd } from '@/lib/trial';
+import { PLAYGROUND } from '@/lib/trialConfig';
+import { PLAN_LABEL, PLAN_PRICE_LABEL } from '@/lib/plan';
 import { stockLevel } from '@/lib/types';
 
 export default function EinstellungenScreen() {
@@ -37,6 +39,7 @@ export default function EinstellungenScreen() {
   const orders = useInventoryStore((state) => state.orders);
   const supplierPrices = useInventoryStore((state) => state.supplierPrices);
   const seedDemoData = useInventoryStore((state) => state.seedDemoData);
+  const seedDemoHistory = useInventoryStore((state) => state.seedDemoHistory);
   const resetAll = useInventoryStore((state) => state.resetAll);
 
   const [resetOpen, setResetOpen] = useState(false);
@@ -152,6 +155,25 @@ export default function EinstellungenScreen() {
             Fügt typische Späti-Artikel hinzu, ohne bestehende Produkte zu überschreiben.
           </Typography>
 
+          {PLAYGROUND ? (
+            <>
+              <Button
+                variant="secondary"
+                onPress={() => {
+                  seedDemoHistory();
+                  router.push('/auswertung');
+                }}
+              >
+                <History color={muted} size={18} />
+                <Button.Label>Demo-Verlauf (60 Tage) erzeugen</Button.Label>
+              </Button>
+              <Typography type="body-xs" className="text-muted">
+                Nur im Playground: erfindet Verkäufe, Lieferungen und Inventuren für die Auswertung.
+                Ersetzt vorhandene Tagessummen.
+              </Typography>
+            </>
+          ) : null}
+
           <Separator />
 
           <Button variant="danger" onPress={() => setResetOpen(true)}>
@@ -166,6 +188,7 @@ export default function EinstellungenScreen() {
             <Typography type="h5">Testversion</Typography>
           </View>
           <Typography type="body-sm">{trialText}</Typography>
+          <Typography type="body-sm">{`Paket: ${PLAN_LABEL} (${PLAN_PRICE_LABEL})`}</Typography>
           <Typography type="body-xs" className="text-muted">
             {`Danach ist die App gesperrt. Deine Daten bleiben erhalten und lassen sich exportieren. Verlängerung: ${CONTACT}.`}
           </Typography>

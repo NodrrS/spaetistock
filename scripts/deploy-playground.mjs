@@ -13,6 +13,7 @@
  *
  *   npm run deploy:playground                                     # 365 Tage
  *   EXPO_PUBLIC_TRIAL_ENDS_AT=2026-01-01 npm run deploy:playground # Sperrbildschirm testen
+ *   EXPO_PUBLIC_PREMIUM=0 npm run deploy:playground               # Ansicht eines Basis-Kunden
  *   PLAYGROUND_BUILD_ONLY=1 npm run deploy:playground             # nur bauen
  */
 import { execFileSync } from 'node:child_process';
@@ -74,6 +75,11 @@ try {
   run('node', ['scripts/set-trial.mjs'], {
     ...trialEnv,
     EXPO_PUBLIC_CONTACT: 'Playground',
+    EXPO_PUBLIC_PLAYGROUND: '1',
+    // Standard Premium, damit du die Auswertung siehst; =0 zeigt, was ein Basis-Kunde sieht.
+    EXPO_PUBLIC_PREMIUM: process.env.EXPO_PUBLIC_PREMIUM ?? '1',
+    // Ausdrücklich setzen: Kontakt und Paket bleiben sonst vom letzten Kunden-Build hängen.
+    EXPO_PUBLIC_FREE: process.env.EXPO_PUBLIC_FREE ?? '0',
   });
   const expected = /TRIAL_ENDS_AT = '([\d-]+)'/.exec(readFileSync(trialConfigUrl, 'utf8'))?.[1];
 

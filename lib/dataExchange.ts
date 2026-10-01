@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { parseCsv, toCsv } from './csv';
+import type { DailyStats } from './daily';
 import {
   CATEGORIES,
   CATEGORY_LABELS,
@@ -412,6 +413,7 @@ export type BackupPayload = {
   supplierPrices: SupplierPrice[];
   suppliers: Supplier[];
   notes: Note[];
+  daily: DailyStats;
   count: CountSession | null;
 };
 
@@ -489,6 +491,16 @@ const noteSchema = z.object({
   updatedAt: z.string(),
 });
 
+const dayStatSchema = z.object({
+  sold: z.number().optional(),
+  minus: z.number().optional(),
+  shrink: z.number().optional(),
+  countLoss: z.number().optional(),
+  delivered: z.number().optional(),
+  plus: z.number().optional(),
+  countGain: z.number().optional(),
+});
+
 const backupSchema = z.object({
   format: z.literal(BACKUP_FORMAT),
   version: z.number(),
@@ -504,6 +516,9 @@ const backupSchema = z.object({
   // Sicherungen müssen weiter einlesbar bleiben.
   suppliers: z.array(supplierSchema).optional(),
   notes: z.array(noteSchema).optional(),
+  // Tagessummen erst ab Version mit Dashboard; fehlen sie, werden sie aus den
+  // Buchungen der Sicherung nachgebildet.
+  daily: z.record(z.string(), z.record(z.string(), dayStatSchema)).optional(),
   count: z
     .object({
       id: z.string(),
@@ -522,6 +537,8 @@ export type ParsedBackup = {
   supplierPrices: SupplierPrice[];
   suppliers: Supplier[];
   notes: Note[];
+  /** undefined bei älteren Sicherungen */
+  daily?: DailyStats;
   exportedAt?: string;
 };
 
@@ -555,6 +572,7 @@ export function parseBackupJson(text: string): { data?: ParsedBackup; error?: st
       supplierPrices: value.supplierPrices ?? [],
       suppliers: value.suppliers ?? [],
       notes: value.notes ?? [],
+      daily: value.daily,
       exportedAt: value.exportedAt,
     },
   };

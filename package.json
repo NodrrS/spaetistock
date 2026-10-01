@@ -10,6 +10,7 @@
     "build:pwa": "node scripts/set-trial.mjs && expo export -p web && workbox generateSW workbox-config.js && node scripts/verify-build.mjs",
     "lint": "oxlint --type-aware --type-check",
     "lint:css": "node scripts/lint-css.mjs",
+    "test": "TZ=Europe/Berlin tsx lib/daily.test.ts",
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
     "web": "expo start --web",

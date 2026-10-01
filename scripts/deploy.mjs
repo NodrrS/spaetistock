@@ -40,6 +40,22 @@ try {
     );
   }
 
+  if (/PLAYGROUND = true/.test(readFileSync('lib/trialConfig.ts', 'utf8'))) {
+    throw new Error(
+      'lib/trialConfig.ts steht auf PLAYGROUND – das ist kein Kunden-Build. Neu bauen: npm run renew',
+    );
+  }
+
+  // Das Paket steht im Build; vor dem Hochladen sichtbar machen, damit ein falsches nicht
+  // unbemerkt beim Kunden landet.
+  const config = readFileSync('lib/trialConfig.ts', 'utf8');
+  const premium = /PREMIUM = true/.test(config);
+  const free = /FREE = true/.test(config);
+  console.log(
+    `deploy: Paket ${premium ? 'PREMIUM (mit Auswertung)' : 'BASIS (ohne Auswertung)'}` +
+      (free ? ', KOSTENLOS' : ''),
+  );
+
   // Dieselbe Prüfung wie nach dem Build: steckt das Enddatum aus lib/trialConfig.ts
   // wirklich in dist/? Fängt einen veralteten oder fremden Build ab.
   run('node', ['scripts/verify-build.mjs']);

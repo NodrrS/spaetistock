@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { DEMO_PRODUCTS, DEMO_SUPPLIER_PRICES, SUPPLIERS } from './catalog';
+import { type DailyStats, withDaily, withoutProduct } from './daily';
+import { demoHistory } from './demoHistory';
 import { findMatchIndex, type ImportRow, type ParsedBackup } from './dataExchange';
 import { roundPrice } from './pricing';
 import {
@@ -100,6 +102,8 @@ type State = {
   /** Bekannte Lieferanten als eigene Liste, gespeist aus den Produkten. */
   suppliers: Supplier[];
   notes: Note[];
+  /** Tagessummen je Produkt für Auswertungen – anders als movements unbegrenzt. */
+  daily: DailyStats;
   /** Ob Bestellmengen in Gebinden oder in Stück angegeben werden. */
   orderUnitMode: OrderUnitMode;
 
@@ -139,6 +143,8 @@ type State = {
   deleteOrder: (orderId: string) => void;
 
   seedDemoData: () => void;
+  /** Nur Playground: erfundener 60-Tage-Verlauf, damit das Dashboard etwas zeigt. */
+  seedDemoHistory: () => void;
   applyProductImport: (rows: ImportRow[], options: ImportOptions) => ImportSummary;
   restoreBackup: (backup: ParsedBackup) => void;
   resetAll: () => void;
@@ -160,6 +166,7 @@ export const useInventoryStore = create<State>()(
       supplierPrices: [],
       suppliers: initialSuppliers(),
       notes: [],
+      daily: {},
       orderUnitMode: 'gebinde',
 
       setSettings: (patch) => set((state) => ({ settings: { ...state.settings, ...patch } })),
@@ -212,6 +219,7 @@ export const useInventoryStore = create<State>()(
             products: state.products.filter((product) => product.id !== id),
             movements: state.movements.filter((movement) => movement.productId !== id),
             supplierPrices: state.supplierPrices.filter((entry) => entry.productId !== id),
+            daily: withoutProduct(state.daily, id),
             count: nextCount,
           };
         }),
@@ -346,6 +354,7 @@ export const useInventoryStore = create<State>()(
               item.id === id ? { ...item, stock: next, updatedAt: movement.createdAt } : item,
             ),
             movements: withMovement(state, movement),
+            daily: withDaily(state.daily, [movement]),
           };
         }),
 
@@ -408,6 +417,7 @@ export const useInventoryStore = create<State>()(
           return {
             products,
             movements: [...movements, ...state.movements].slice(0, MAX_MOVEMENTS),
+            daily: withDaily(state.daily, movements),
             count: null,
           };
         });
@@ -461,6 +471,7 @@ export const useInventoryStore = create<State>()(
           return {
             products,
             movements: [...movements, ...state.movements].slice(0, MAX_MOVEMENTS),
+            daily: withDaily(state.daily, movements),
             orders: state.orders.map((item) =>
               item.id === orderId ? { ...item, status: 'geliefert', receivedAt: createdAt } : item,
             ),
@@ -503,6 +514,8 @@ export const useInventoryStore = create<State>()(
           };
         }),
 
+      seedDemoHistory: () => set((state) => ({ daily: demoHistory(state.products) })),
+
       resetAll: () =>
         set({
           products: [],
@@ -511,6 +524,7 @@ export const useInventoryStore = create<State>()(
           count: null,
           supplierPrices: [],
           notes: [],
+          daily: {},
           suppliers: initialSuppliers(),
         }),
 
@@ -656,21 +670,25 @@ export const useInventoryStore = create<State>()(
                   backup.products.map((product) => product.supplier),
                 ),
           notes: backup.notes,
+          // Ältere Sicherungen haben keine Tagessummen: aus ihren Buchungen nachbilden.
+          daily: backup.daily ?? withDaily({}, backup.movements),
           count: null,
         })),
     }),
     {
       name: 'spaeti-inventar',
-      version: 3,
+      version: 4,
       storage: createJSONStorage(() => AsyncStorage),
       migrate: (persisted, version) => {
-        const state = (persisted ?? {}) as Partial<State>;
-        const migrated =
-          version < 2 ? { ...state, supplierPrices: state.supplierPrices ?? [] } : state;
+        // Stufenweise: ein Gerät auf Version 1 durchläuft alle Schritte nacheinander.
+        let migrated = (persisted ?? {}) as Partial<State>;
+        if (version < 2) {
+          migrated = { ...migrated, supplierPrices: migrated.supplierPrices ?? [] };
+        }
         if (version < 3) {
           // Lieferanten gab es bisher nur als Freitext am Produkt – von dort einsammeln,
           // damit der bestehende Kunde seine Namen sofort als Vorschläge sieht.
-          return {
+          migrated = {
             ...migrated,
             notes: migrated.notes ?? [],
             suppliers: withSuppliers(
@@ -678,6 +696,11 @@ export const useInventoryStore = create<State>()(
               (migrated.products ?? []).map((product) => product.supplier),
             ),
           };
+        }
+        if (version < 4) {
+          // Tagessummen aus den vorhandenen Buchungen nachbilden, damit die Auswertung
+          // nicht bei null anfängt – so weit der Verlauf (max. 400 Buchungen) zurückreicht.
+          migrated = { ...migrated, daily: withDaily({}, migrated.movements ?? []) };
         }
         return migrated;
       },
@@ -690,6 +713,7 @@ export const useInventoryStore = create<State>()(
         supplierPrices: state.supplierPrices,
         suppliers: state.suppliers,
         notes: state.notes,
+        daily: state.daily,
         orderUnitMode: state.orderUnitMode,
       }),
     },

@@ -144,6 +144,13 @@ function RootNavigator() {
         }}
       />
       <Stack.Screen
+        name="auswertung"
+        options={{
+          title: 'Auswertung',
+          headerLeft: () => <HeaderBackButton variant="back" fallback="/" />,
+        }}
+      />
+      <Stack.Screen
         name="verlauf"
         options={{
           title: 'Verlauf',
