@@ -27,7 +27,7 @@ import { formatEuro } from '@/lib/format';
 import { useInventoryStore } from '@/lib/store';
 import { CONTACT, trialDaysLeft, trialEnd } from '@/lib/trial';
 import { PLAYGROUND } from '@/lib/trialConfig';
-import { BASIC_PRICE, PLAN_LABEL, PREMIUM, PREMIUM_PRICE } from '@/lib/plan';
+import { PLAN_LABEL, PLAN_PRICE_LABEL } from '@/lib/plan';
 import { stockLevel } from '@/lib/types';
 
 export default function EinstellungenScreen() {
@@ -188,9 +188,7 @@ export default function EinstellungenScreen() {
             <Typography type="h5">Testversion</Typography>
           </View>
           <Typography type="body-sm">{trialText}</Typography>
-          <Typography type="body-sm">
-            {`Paket: ${PLAN_LABEL} (${PREMIUM ? PREMIUM_PRICE : BASIC_PRICE} im Monat)`}
-          </Typography>
+          <Typography type="body-sm">{`Paket: ${PLAN_LABEL} (${PLAN_PRICE_LABEL})`}</Typography>
           <Typography type="body-xs" className="text-muted">
             {`Danach ist die App gesperrt. Deine Daten bleiben erhalten und lassen sich exportieren. Verlängerung: ${CONTACT}.`}
           </Typography>

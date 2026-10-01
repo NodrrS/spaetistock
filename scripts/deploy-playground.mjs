@@ -78,6 +78,8 @@ try {
     EXPO_PUBLIC_PLAYGROUND: '1',
     // Standard Premium, damit du die Auswertung siehst; =0 zeigt, was ein Basis-Kunde sieht.
     EXPO_PUBLIC_PREMIUM: process.env.EXPO_PUBLIC_PREMIUM ?? '1',
+    // Ausdrücklich setzen: Kontakt und Paket bleiben sonst vom letzten Kunden-Build hängen.
+    EXPO_PUBLIC_FREE: process.env.EXPO_PUBLIC_FREE ?? '0',
   });
   const expected = /TRIAL_ENDS_AT = '([\d-]+)'/.exec(readFileSync(trialConfigUrl, 'utf8'))?.[1];
 

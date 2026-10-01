@@ -6,7 +6,7 @@ import { ScrollView, View } from 'react-native';
 import { EmptyState } from '@/components/spaeti/EmptyState';
 import { type Coverage, coverage, MIN_BASIS_DAYS, runningLow } from '@/lib/analytics';
 import { formatUnits } from '@/lib/format';
-import { BASIC_PRICE, PREMIUM, PREMIUM_PRICE } from '@/lib/plan';
+import { BASIC_PRICE, FREE, PREMIUM, PREMIUM_PRICE } from '@/lib/plan';
 import { useInventoryStore } from '@/lib/store';
 import { CONTACT } from '@/lib/trial';
 
@@ -62,7 +62,9 @@ function PremiumTeaser({ soon }: { soon: number }) {
           Wochen, nicht erst ab diesem Tag.
         </Typography>
         <Typography type="body-sm" className="text-muted">
-          {`Premium kostet ${PREMIUM_PRICE} im Monat statt ${BASIC_PRICE}. Zum Freischalten melde dich bei ${CONTACT}.`}
+          {FREE
+            ? `Zum Freischalten melde dich bei ${CONTACT}.`
+            : `Premium kostet ${PREMIUM_PRICE} im Monat statt ${BASIC_PRICE}. Zum Freischalten melde dich bei ${CONTACT}.`}
         </Typography>
       </View>
     </ScrollView>

@@ -266,6 +266,9 @@ EXPO_PUBLIC_PREMIUM=1 npm run renew
 # back to Basis (also stays)
 EXPO_PUBLIC_PREMIUM=0 npm run renew
 
+# free customer (neighbour, pilot): hides all prices in his app, shows "kostenlos" (stays)
+EXPO_PUBLIC_FREE=1 npm run renew
+
 # put it online for him, checked (same command every time, only from branch main)
 # — prints BASIS or PREMIUM first, so you see which package he is about to get
 npm run deploy
