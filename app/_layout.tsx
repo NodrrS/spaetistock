@@ -13,18 +13,49 @@ import { useEffect } from 'react';
 import { HeroUINativeProvider, useThemeColor } from 'heroui-native';
 import { Uniwind } from 'uniwind';
 import { SplashScreen, Stack } from 'expo-router';
+import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 
+import {
+  applyAppearance,
+  BASE_COLORS,
+  useAppearanceStore,
+  useResolvedAppearance,
+} from '@/lib/appearance';
 import { registerServiceWorker } from '@/lib/registerServiceWorker';
 import { InstallPrompt } from '@/components/InstallPrompt';
+import { GlowBackground } from '@/components/spaeti/GlowBackground';
 import { HeaderBackButton } from '@/components/spaeti/HeaderBackButton';
 import { TrialGate } from '@/components/spaeti/TrialGate';
 
-// Die App ist bewusst hell; ein Dark Mode kann hier später umgeschaltet werden.
-Uniwind.setTheme('light');
+// Start dunkel; die gespeicherte Wahl (Dunkel/Hell/Eigenes) schaltet RootLayout um.
+Uniwind.setTheme('dark');
+
+// Navigation malt sonst eine eigene, deckende Fläche über GlowBackground.
+const navigationThemes = {
+  dark: {
+    ...DarkTheme,
+    colors: { ...DarkTheme.colors, background: 'transparent', card: 'transparent' },
+  },
+  light: {
+    ...DefaultTheme,
+    colors: { ...DefaultTheme.colors, background: 'transparent', card: 'transparent' },
+  },
+};
 
 void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  const { base } = useResolvedAppearance();
+  const mode = useAppearanceStore((state) => state.mode);
+  const customBase = useAppearanceStore((state) => state.customBase);
+  const customAccent = useAppearanceStore((state) => state.customAccent);
+
+  // Im Effekt statt beim Laden des Moduls: Uniwind legt seine Laufzeit-Styles
+  // erst beim Start an und verwirft dabei frühere Überschreibungen.
+  useEffect(() => {
+    applyAppearance({ mode, customBase, customAccent });
+  }, [mode, customBase, customAccent]);
+
   const [loaded, error] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
@@ -47,12 +78,15 @@ export default function RootLayout() {
   }
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: BASE_COLORS[base] }}>
+      <GlowBackground />
       <HeroUINativeProvider>
-        <TrialGate>
-          <RootNavigator />
-          <InstallPrompt />
-        </TrialGate>
+        <ThemeProvider value={navigationThemes[base]}>
+          <TrialGate>
+            <RootNavigator />
+            <InstallPrompt />
+          </TrialGate>
+        </ThemeProvider>
       </HeroUINativeProvider>
     </GestureHandlerRootView>
   );
