@@ -1,12 +1,14 @@
 import { useMemo } from 'react';
 import { useRouter } from 'expo-router';
-import { ChartNoAxesColumn, PackageCheck, TriangleAlert } from 'lucide-react-native';
+import { ChartNoAxesColumn, Lock, PackageCheck, TriangleAlert } from 'lucide-react-native';
 import { Chip, PressableFeedback, Typography, useThemeColor } from 'heroui-native';
 import { ScrollView, View } from 'react-native';
 import { EmptyState } from '@/components/spaeti/EmptyState';
 import { type Coverage, coverage, MIN_BASIS_DAYS, runningLow } from '@/lib/analytics';
 import { formatUnits } from '@/lib/format';
+import { BASIC_PRICE, PREMIUM, PREMIUM_PRICE } from '@/lib/plan';
 import { useInventoryStore } from '@/lib/store';
+import { CONTACT } from '@/lib/trial';
 
 /** So weit voraus schaut „Wird bald leer“ – etwa eine Lieferwoche. */
 const LOOKAHEAD_DAYS = 7;
@@ -27,6 +29,46 @@ function daysLeftLabel(item: Coverage): string {
   return days === 1 ? 'reicht noch ~1 Tag' : `reicht noch ~${days} Tage`;
 }
 
+/**
+ * Was ein Basis-Kunde sieht. Bewusst mit einer echten Zahl aus seinen Daten: „3 Produkte
+ * werden bald leer“ ist ein besseres Argument als jede Funktionsliste.
+ */
+function PremiumTeaser({ soon }: { soon: number }) {
+  const [accent] = useThemeColor(['accent']);
+  return (
+    <ScrollView className="bg-background flex-1" contentContainerClassName="gap-4 p-4 pb-16">
+      <View className="bg-surface border-border items-center gap-3 rounded-2xl border p-6">
+        <View className="bg-accent-soft size-14 items-center justify-center rounded-full">
+          <Lock color={accent} size={24} />
+        </View>
+        <Typography type="h5" className="text-center">
+          Die Auswertung gehört zu Premium
+        </Typography>
+        {soon > 0 ? (
+          <Typography type="body" className="text-center font-semibold">
+            {soon === 1
+              ? `In den nächsten ${LOOKAHEAD_DAYS} Tagen wird 1 Produkt leer.`
+              : `In den nächsten ${LOOKAHEAD_DAYS} Tagen werden ${soon} Produkte leer.`}
+          </Typography>
+        ) : null}
+        <Typography type="body-sm" className="text-muted text-center">
+          Premium zeigt dir welche – und für jedes Produkt, wie viele Tage der Bestand noch reicht,
+          berechnet aus deinem echten Abgang.
+        </Typography>
+      </View>
+      <View className="bg-surface border-border gap-2 rounded-2xl border p-4">
+        <Typography type="body-sm">
+          Deine Daten werden schon jetzt gesammelt. Beim Freischalten siehst du sofort die letzten
+          Wochen, nicht erst ab diesem Tag.
+        </Typography>
+        <Typography type="body-sm" className="text-muted">
+          {`Premium kostet ${PREMIUM_PRICE} im Monat statt ${BASIC_PRICE}. Zum Freischalten melde dich bei ${CONTACT}.`}
+        </Typography>
+      </View>
+    </ScrollView>
+  );
+}
+
 export default function AuswertungScreen() {
   const router = useRouter();
   const products = useInventoryStore((state) => state.products);
@@ -35,6 +77,11 @@ export default function AuswertungScreen() {
 
   const result = useMemo(() => coverage(daily, products), [daily, products]);
   const low = useMemo(() => runningLow(result, LOOKAHEAD_DAYS), [result]);
+
+  if (!PREMIUM) {
+    // Nur Produkte, die noch etwas haben – leere zeigt schon die Kachel „Nachordern“.
+    return <PremiumTeaser soon={low.filter((item) => item.product.stock > 0).length} />;
+  }
 
   if (result.basisDays === 0) {
     return (

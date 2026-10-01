@@ -2,7 +2,8 @@
 
 Everything you need, in order. Written for the day you hand it over.
 
-**The deal you're offering:** 30 days free trial → then **20 €/month**.
+**The deal you're offering:** 30 days free trial → then **15 €/month (Basis)**, or
+**20 €/month (Premium)** with the analytics.
 
 ---
 
@@ -158,18 +159,25 @@ Hand him the printed **ANLEITUNG.md** (the German one-pager) to keep by the till
 
 Say it plainly, before you leave:
 
-> "Du hast jetzt 30 Tage kostenlos, bis zum **8.10.** Danach kostet es **20 € im Monat**.
-> Wenn du weitermachen willst, sag mir Bescheid und ich schalte es weiter frei. Wenn
-> nicht, passiert nichts Schlimmes — die App macht einfach zu, deine Daten bleiben drin."
+> "Du hast jetzt 30 Tage kostenlos, bis zum **8.10.** Danach kostet es **15 € im Monat**.
+> Mit der Auswertung — die App sagt dir, was in den nächsten Tagen leer wird — sind es
+> **20 €**. Wenn du weitermachen willst, sag mir Bescheid und ich schalte es weiter frei.
+> Wenn nicht, passiert nichts Schlimmes — die App macht einfach zu, deine Daten bleiben drin."
 
-For 20 €/month, what he gets:
+**Basis, 15 €/month:**
 
-- unlimited products, no limits of any kind
+- everything the app does today, unlimited products, no limits of any kind
 - you on WhatsApp if something breaks
 - improvements land automatically
 
-**Optional, worth offering:** 3 months prepaid for 50 € instead of 60 €. Saves you two
-renewal rounds and most shop owners prefer fewer payments to track.
+**Premium, 20 €/month:** Basis plus the **Auswertung** (Bestand → tap a tile): which products
+run out in the next days, based on his real sales. A Basis customer who opens it sees a
+locked page with one real number from his own data ("In den nächsten 7 Tagen werden 3
+Produkte leer") — the best sales argument you have. His data is collected either way, so
+after switching he sees the past weeks immediately.
+
+**Optional, worth offering:** 3 months Premium prepaid for 50 € instead of 60 €. Saves you
+two renewal rounds and most shop owners prefer fewer payments to track.
 
 ---
 
@@ -249,10 +257,17 @@ cd ~/Desktop/apps/refill/spaetistock
 # renew for 30 days from today (+ set your number)
 EXPO_PUBLIC_CONTACT="Nodirbek, 0170 1234567" npm run renew
 
-# renew only (keeps the number you set last time)
+# renew only — keeps the number AND the package from last time
 npm run renew
 
+# switch him to Premium (stays Premium for every renewal after that)
+EXPO_PUBLIC_PREMIUM=1 npm run renew
+
+# back to Basis (also stays)
+EXPO_PUBLIC_PREMIUM=0 npm run renew
+
 # put it online for him, checked (same command every time, only from branch main)
+# — prints BASIS or PREMIUM first, so you see which package he is about to get
 npm run deploy
 
 # try new features on the playground spaetistock.pages.dev

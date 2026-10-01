@@ -43,8 +43,39 @@ if (process.env.EXPO_PUBLIC_TRIAL_ENDS_AT) {
   }
   endsAt = isoDateInDays(days);
 }
-const contact = (process.env.EXPO_PUBLIC_CONTACT ?? DEFAULT_CONTACT).trim();
-// Nur scripts/deploy-playground.mjs setzt das. Kunden-Builds sind immer false.
+let current = '';
+try {
+  current = readFileSync(TARGET, 'utf8');
+} catch {
+  // Datei existiert noch nicht.
+}
+
+/** Liest einen String-Wert aus der bestehenden Datei, inklusive maskierter Anführungszeichen. */
+function readString(name) {
+  const raw = new RegExp(`${name} = '((?:\\\\.|[^'\\\\])*)'`).exec(current)?.[1];
+  return raw?.replace(/\\(.)/g, '$1');
+}
+
+const currentEndsAt = readString('TRIAL_ENDS_AT');
+const currentContact = readString('CONTACT');
+const currentPlayground = /PLAYGROUND = (true|false)/.exec(current)?.[1];
+const currentPremium = /PREMIUM = (true|false)/.exec(current)?.[1];
+
+// Kontakt und Paket bleiben beim letzten Wert, bis man sie ausdrücklich ändert. Sonst würde
+// ein schlichtes `npm run renew` die Telefonnummer löschen – und einen zahlenden
+// Premium-Kunden still auf Basis zurückstufen.
+const contact = (process.env.EXPO_PUBLIC_CONTACT ?? currentContact ?? DEFAULT_CONTACT).trim();
+
+const premiumEnv = process.env.EXPO_PUBLIC_PREMIUM;
+if (premiumEnv !== undefined && premiumEnv !== '0' && premiumEnv !== '1') {
+  console.error(
+    `set-trial: EXPO_PUBLIC_PREMIUM muss 1 (an) oder 0 (aus) sein, war: "${premiumEnv}"`,
+  );
+  process.exit(1);
+}
+const premium = premiumEnv === undefined ? currentPremium === 'true' : premiumEnv === '1';
+
+// Nur scripts/deploy-playground.mjs setzt das – bleibt bewusst NICHT hängen.
 const playground = process.env.EXPO_PUBLIC_PLAYGROUND === '1';
 
 if (!/^\d{4}-\d{2}-\d{2}$/.test(endsAt)) {
@@ -62,23 +93,15 @@ if (contact.length === 0) {
   process.exit(1);
 }
 
-let current = '';
-try {
-  current = readFileSync(TARGET, 'utf8');
-} catch {
-  // Datei existiert noch nicht.
-}
-
-const currentEndsAt = /TRIAL_ENDS_AT = '([^']*)'/.exec(current)?.[1];
-const currentContact = /CONTACT = '([^']*)'/.exec(current)?.[1];
-const currentPlayground = /PLAYGROUND = (true|false)/.exec(current)?.[1];
-
 if (
   currentEndsAt === endsAt &&
   currentContact === contact &&
-  currentPlayground === String(playground)
+  currentPlayground === String(playground) &&
+  currentPremium === String(premium)
 ) {
-  console.log(`set-trial: unverändert (Testphase bis ${endsAt}).`);
+  console.log(
+    `set-trial: unverändert (Testphase bis ${endsAt}, Paket ${premium ? 'Premium' : 'Basis'}).`,
+  );
   process.exit(0);
 }
 
@@ -90,13 +113,17 @@ writeFileSync(
   `// Generiert von scripts/set-trial.mjs – nicht von Hand bearbeiten.
 // Verlängern (30 Tage ab heute): npm run renew
 // Festes Datum setzen:           EXPO_PUBLIC_TRIAL_ENDS_AT=YYYY-MM-DD npm run build:pwa
+// Premium an/aus:                EXPO_PUBLIC_PREMIUM=1 bzw. =0 npm run renew (bleibt danach so)
 export const TRIAL_ENDS_AT = '${endsAt}';
 export const CONTACT = '${contact.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}';
 export const BUILT_AT = '${builtAt}';
 // Playground-Build (spaetistock.pages.dev): schaltet Entwicklerhilfen wie den Demo-Verlauf frei.
 export const PLAYGROUND = ${playground};
+// Paket des Kunden: Premium schaltet die Auswertung frei. Tagessummen sammelt jeder Build.
+export const PREMIUM = ${premium};
 `,
 );
 console.log(
-  `set-trial: Testphase bis ${endsAt}, Kontakt "${contact}"${playground ? ', PLAYGROUND' : ''}.`,
+  `set-trial: Testphase bis ${endsAt}, Kontakt "${contact}", Paket ${premium ? 'Premium' : 'Basis'}` +
+    `${playground ? ', PLAYGROUND' : ''}.`,
 );
