@@ -13,6 +13,8 @@ import { useEffect } from 'react';
 import { HeroUINativeProvider, useThemeColor } from 'heroui-native';
 import { Uniwind } from 'uniwind';
 import { SplashScreen, Stack } from 'expo-router';
+import { Platform } from 'react-native';
+import { enableScreens } from 'react-native-screens';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 
 import {
@@ -26,6 +28,11 @@ import { InstallPrompt } from '@/components/InstallPrompt';
 import { GlowBackground } from '@/components/spaeti/GlowBackground';
 import { HeaderBackButton } from '@/components/spaeti/HeaderBackButton';
 import { TrialGate } from '@/components/spaeti/TrialGate';
+
+// Im Web legen die Tabs inaktive Screens sonst nur per z-index nach hinten.
+// Mit durchsichtigen Glas-Hintergründen schienen sie dann alle durcheinander;
+// so blendet react-native-screens sie mit display: none aus.
+if (Platform.OS === 'web') enableScreens(true);
 
 // Start dunkel; die gespeicherte Wahl (Dunkel/Hell/Eigenes) schaltet RootLayout um.
 Uniwind.setTheme('dark');
