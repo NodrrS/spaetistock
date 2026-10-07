@@ -7,6 +7,7 @@ import { InfoBanner } from '@/components/spaeti/ConfirmDialog';
 import { buildBackupJson, exportFileName } from '@/lib/dataExchange';
 import { saveTextFile } from '@/lib/fileTransfer';
 import { hapticSuccess, hapticWarning } from '@/lib/haptics';
+import { FREE } from '@/lib/plan';
 import { useInventoryStore } from '@/lib/store';
 import { CONTACT, evaluateTrial, trialEnd, type TrialStatus } from '@/lib/trial';
 
@@ -136,8 +137,14 @@ function LockScreen({
   );
 }
 
-/** Zeigt die App nur während der Testphase; danach den passenden Sperrbildschirm. */
+/** Kostenlose Kunden haben keine Testphase: nie sperren, auch nicht bei falscher Geräteuhr. */
 export function TrialGate({ children }: { children: ReactNode }) {
+  if (FREE) return children;
+  return <TrialCheck>{children}</TrialCheck>;
+}
+
+/** Zeigt die App nur während der Testphase; danach den passenden Sperrbildschirm. */
+function TrialCheck({ children }: { children: ReactNode }) {
   const status = useTrialStatus();
   const [muted] = useThemeColor(['muted']);
 

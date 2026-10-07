@@ -4,6 +4,7 @@ import {
   Barcode,
   Database,
   FileUp,
+  Gift,
   History,
   Hourglass,
   Info,
@@ -27,7 +28,7 @@ import { formatEuro } from '@/lib/format';
 import { useInventoryStore } from '@/lib/store';
 import { CONTACT, trialDaysLeft, trialEnd } from '@/lib/trial';
 import { PLAYGROUND } from '@/lib/trialConfig';
-import { PLAN_LABEL, PLAN_PRICE_LABEL } from '@/lib/plan';
+import { FREE, PLAN_LABEL, PLAN_PRICE_LABEL } from '@/lib/plan';
 import { stockLevel } from '@/lib/types';
 
 export default function EinstellungenScreen() {
@@ -182,17 +183,30 @@ export default function EinstellungenScreen() {
           </Button>
         </View>
 
-        <View className="bg-surface border-border gap-2 rounded-2xl border p-4">
-          <View className="flex-row items-center gap-2">
-            <Hourglass color={muted} size={18} />
-            <Typography type="h5">Testversion</Typography>
+        {FREE ? (
+          <View className="bg-surface border-border gap-2 rounded-2xl border p-4">
+            <View className="flex-row items-center gap-2">
+              <Gift color={muted} size={18} />
+              <Typography type="h5">Paket</Typography>
+            </View>
+            <Typography type="body-sm">{`Paket: ${PLAN_LABEL} (${PLAN_PRICE_LABEL})`}</Typography>
+            <Typography type="body-xs" className="text-muted">
+              {`Ohne Ablaufdatum. Fragen oder Wünsche: ${CONTACT}.`}
+            </Typography>
           </View>
-          <Typography type="body-sm">{trialText}</Typography>
-          <Typography type="body-sm">{`Paket: ${PLAN_LABEL} (${PLAN_PRICE_LABEL})`}</Typography>
-          <Typography type="body-xs" className="text-muted">
-            {`Danach ist die App gesperrt. Deine Daten bleiben erhalten und lassen sich exportieren. Verlängerung: ${CONTACT}.`}
-          </Typography>
-        </View>
+        ) : (
+          <View className="bg-surface border-border gap-2 rounded-2xl border p-4">
+            <View className="flex-row items-center gap-2">
+              <Hourglass color={muted} size={18} />
+              <Typography type="h5">Testversion</Typography>
+            </View>
+            <Typography type="body-sm">{trialText}</Typography>
+            <Typography type="body-sm">{`Paket: ${PLAN_LABEL} (${PLAN_PRICE_LABEL})`}</Typography>
+            <Typography type="body-xs" className="text-muted">
+              {`Danach ist die App gesperrt. Deine Daten bleiben erhalten und lassen sich exportieren. Verlängerung: ${CONTACT}.`}
+            </Typography>
+          </View>
+        )}
 
         <View className="bg-accent-soft flex-row gap-3 rounded-2xl p-4">
           <Info color={muted} size={18} />

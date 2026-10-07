@@ -11,6 +11,7 @@ import { StatTile } from '@/components/spaeti/StatTile';
 import { InfoBanner } from '@/components/spaeti/ConfirmDialog';
 import { trialWarning } from '@/lib/trial';
 import { formatEuro } from '@/lib/format';
+import { FREE } from '@/lib/plan';
 import { useInventoryStore } from '@/lib/store';
 import { type Category, CATEGORIES, type Product, stockLevel } from '@/lib/types';
 
@@ -71,7 +72,7 @@ export default function BestandScreen() {
     });
   }, [products, category, onlyLow, query, sort]);
 
-  const trialNote = trialWarning();
+  const trialNote = FREE ? null : trialWarning();
   const openAnalytics = () => router.push('/auswertung');
 
   const header = (
