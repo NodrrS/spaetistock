@@ -1,9 +1,9 @@
 /**
- * Schreibt die Build-Angaben als Quelltext nach lib/buildConfig.ts: Kontakt auf dem
- * Sperrbildschirm, Build-Zeitpunkt, Playground-Schalter.
+ * Schreibt die Build-Angaben als Quelltext nach lib/buildConfig.ts: Kontakt, Build-Zeitpunkt,
+ * Playground-Schalter und die Supabase-Adresse samt öffentlichem Schlüssel.
  *
- * Laufzeit und Paket stehen NICHT mehr im Build – die kommen aus dem Lizenzcode des Kunden
- * (scripts/lizenz.ts). Ein Build ist für alle Kunden derselbe.
+ * Paket und Laufzeit stehen NICHT im Build, sondern beim Laden in Supabase (shops.premium_until).
+ * Ein Build ist für alle Kunden derselbe.
  *
  * Warum eine generierte Datei statt process.env.EXPO_PUBLIC_* im Code: Metro cached die
  * Transformation pro Datei-Inhalt. Ändert sich nur die Umgebungsvariable, liefert der
@@ -16,6 +16,10 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const DEFAULT_CONTACT = 'Nodirbek';
+// Projekt "spaetistock" (Frankfurt). Der Publishable Key ist zum Ausliefern gedacht: Was ein
+// Handy damit darf, regeln RLS und die Datenbankfunktionen – nie hier einen Secret Key eintragen.
+const DEFAULT_SUPABASE_URL = 'https://msphtufpfucgcyclbnnn.supabase.co';
+const DEFAULT_SUPABASE_KEY = 'sb_publishable_-ewWzd7CEtp8BPuyjaeOTg_3gS2t7bD';
 const TARGET = new URL('../lib/buildConfig.ts', import.meta.url);
 
 let current = '';
@@ -43,6 +47,40 @@ if (contact.length === 0) {
   process.exit(1);
 }
 
+// Wie der Kontakt bleibt auch das Projekt beim letzten Wert, bis man es ausdrücklich ändert.
+const supabaseUrl = (
+  process.env.EXPO_PUBLIC_SUPABASE_URL ??
+  readString('SUPABASE_URL') ??
+  DEFAULT_SUPABASE_URL
+).trim();
+const supabaseKey = (
+  process.env.EXPO_PUBLIC_SUPABASE_KEY ??
+  readString('SUPABASE_KEY') ??
+  DEFAULT_SUPABASE_KEY
+).trim();
+// Erlaubt: das Cloud-Projekt oder die lokale Entwicklungsumgebung (npx supabase start).
+if (!/^(https:\/\/[a-z0-9-]+\.supabase\.co|http:\/\/(127\.0\.0\.1|localhost):\d+)$/.test(supabaseUrl)) {
+  console.error(`set-build: EXPO_PUBLIC_SUPABASE_URL sieht falsch aus: "${supabaseUrl}"`);
+  process.exit(1);
+}
+// Nur öffentliche Schlüssel ins Bundle: Publishable Key oder alter anon-JWT – nie service_role.
+function isPublicKey(key) {
+  if (key.startsWith('sb_publishable_')) return true;
+  if (!key.startsWith('eyJ')) return false;
+  try {
+    const payload = JSON.parse(Buffer.from(key.split('.')[1] ?? '', 'base64url').toString('utf8'));
+    return payload.role === 'anon';
+  } catch {
+    return false;
+  }
+}
+if (!isPublicKey(supabaseKey)) {
+  console.error(
+    'set-build: EXPO_PUBLIC_SUPABASE_KEY muss ein Publishable Key (sb_publishable_…) oder der anon-Schlüssel sein.',
+  );
+  process.exit(1);
+}
+
 // Nur scripts/deploy-playground.mjs setzt das – bleibt bewusst NICHT hängen.
 const playground = process.env.EXPO_PUBLIC_PLAYGROUND === '1';
 
@@ -56,11 +94,13 @@ writeFileSync(
 // Kontakt setzen: EXPO_PUBLIC_CONTACT="Nodirbek, 0170 …" npm run build:pwa (bleibt danach so)
 export const CONTACT = '${contact.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}';
 export const BUILT_AT = '${builtAt}';
-// Playground-Build (spaetistock.pages.dev): läuft ohne Lizenzcode und schaltet
-// Entwicklerhilfen wie den Demo-Verlauf frei.
+// Playground-Build (spaetistock.pages.dev): schaltet Entwicklerhilfen wie den Demo-Verlauf frei.
 export const PLAYGROUND = ${playground};
+// Supabase-Projekt. Ändern: EXPO_PUBLIC_SUPABASE_URL=… EXPO_PUBLIC_SUPABASE_KEY=… npm run build:pwa
+export const SUPABASE_URL = '${supabaseUrl}';
+export const SUPABASE_KEY = '${supabaseKey}';
 `,
 );
 console.log(
-  `set-build: Kontakt "${contact}", Build ${builtAt}${playground ? ', PLAYGROUND' : ''}.`,
+  `set-build: Kontakt "${contact}", Build ${builtAt}, ${supabaseUrl}${playground ? ', PLAYGROUND' : ''}.`,
 );

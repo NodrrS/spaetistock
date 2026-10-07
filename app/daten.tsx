@@ -30,6 +30,8 @@ import { buildReportXlsxBase64, XLSX_MIME } from '@/lib/excel';
 import { pickTextFile, saveBinaryFile, saveTextFile } from '@/lib/fileTransfer';
 import { formatDate } from '@/lib/format';
 import { hapticSuccess, hapticWarning } from '@/lib/haptics';
+import { messageFor } from '@/lib/cloud/errors';
+import { useSession } from '@/lib/cloud/session';
 import { type ImportMode, useInventoryStore } from '@/lib/store';
 
 type Pending =
@@ -52,6 +54,7 @@ export default function DatenScreen() {
   const daily = useInventoryStore((state) => state.daily);
   const applyProductImport = useInventoryStore((state) => state.applyProductImport);
   const restoreBackup = useInventoryStore((state) => state.restoreBackup);
+  const isOwner = useSession((state) => state.me?.role === 'owner');
 
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<Note | null>(null);
@@ -176,13 +179,25 @@ export default function DatenScreen() {
     });
   };
 
-  const handleRestore = () => {
+  const handleRestore = async () => {
     if (pending?.kind !== 'backup') return;
-    restoreBackup(pending.backup);
     const productCount = pending.backup.products.length;
-    setPending(null);
-    hapticSuccess();
-    setNote({ text: `Sicherung geladen: ${productCount} Produkte übernommen.`, tone: 'success' });
+    setBusy(true);
+    try {
+      // Ersetzt die Daten des ganzen Ladens – auf allen Handys. Nur Inhaber, nur online.
+      await restoreBackup(pending.backup);
+      setPending(null);
+      hapticSuccess();
+      setNote({ text: `Sicherung geladen: ${productCount} Produkte übernommen.`, tone: 'success' });
+    } catch (caught) {
+      hapticWarning();
+      setNote({
+        text: messageFor(caught instanceof Error ? caught.message : String(caught)),
+        tone: 'warning',
+      });
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -364,8 +379,13 @@ export default function DatenScreen() {
                 <Button variant="ghost" className="flex-1" onPress={() => setPending(null)}>
                   <Button.Label>Abbrechen</Button.Label>
                 </Button>
-                <Button variant="danger" className="flex-1" onPress={() => setRestoreOpen(true)}>
-                  <Button.Label>Ersetzen</Button.Label>
+                <Button
+                  variant="danger"
+                  className="flex-1"
+                  isDisabled={!isOwner || busy}
+                  onPress={() => setRestoreOpen(true)}
+                >
+                  <Button.Label>{isOwner ? 'Ersetzen' : 'Nur Inhaber'}</Button.Label>
                 </Button>
               </View>
             </View>
@@ -391,10 +411,10 @@ export default function DatenScreen() {
         isOpen={restoreOpen}
         onOpenChange={setRestoreOpen}
         title="Sicherung laden"
-        description="Produkte, Buchungen und Bestellungen auf diesem Gerät werden durch die Datei ersetzt. Das lässt sich nicht rückgängig machen."
+        description="Produkte, Buchungen und Bestellungen des ganzen Ladens werden durch die Datei ersetzt – auf allen Handys. Das lässt sich nicht rückgängig machen."
         confirmLabel="Ersetzen"
         destructive
-        onConfirm={handleRestore}
+        onConfirm={() => void handleRestore()}
       />
     </View>
   );

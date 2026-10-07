@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
 import {
   Barcode,
@@ -6,9 +6,10 @@ import {
   FileUp,
   History,
   Info,
-  KeyRound,
+  LogOut,
   RotateCcw,
   Tags,
+  Users,
 } from 'lucide-react-native';
 import {
   Button,
@@ -21,15 +22,14 @@ import {
 } from 'heroui-native';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { AppearanceSection } from '@/components/spaeti/AppearanceSection';
-import { ConfirmDialog } from '@/components/spaeti/ConfirmDialog';
-import { LicenseEntry } from '@/components/spaeti/LicenseEntry';
+import { ConfirmDialog, InfoBanner } from '@/components/spaeti/ConfirmDialog';
 import { StatTile } from '@/components/spaeti/StatTile';
-import { formatEuro } from '@/lib/format';
-import { useInventoryStore } from '@/lib/store';
 import { PLAYGROUND } from '@/lib/buildConfig';
-import { CONTACT, useLicenseStore } from '@/lib/license';
-import { kindLabel, licenseDaysLeft, licenseEnd } from '@/lib/licenseKey';
+import { messageFor } from '@/lib/cloud/errors';
+import { useSession } from '@/lib/cloud/session';
+import { formatEuro } from '@/lib/format';
 import { usePlan } from '@/lib/plan';
+import { useInventoryStore } from '@/lib/store';
 import { stockLevel } from '@/lib/types';
 
 export default function EinstellungenScreen() {
@@ -43,12 +43,23 @@ export default function EinstellungenScreen() {
   const seedDemoData = useInventoryStore((state) => state.seedDemoData);
   const seedDemoHistory = useInventoryStore((state) => state.seedDemoHistory);
   const resetAll = useInventoryStore((state) => state.resetAll);
-  const license = useLicenseStore((state) => state.license);
+  const pending = useInventoryStore((state) => state.outbox.length);
+  const me = useSession((state) => state.me);
+  const email = useSession((state) => state.email);
+  const members = useSession((state) => state.members);
+  const signOut = useSession((state) => state.signOut);
   const plan = usePlan();
+  const isOwner = me?.role === 'owner';
 
   const [resetOpen, setResetOpen] = useState(false);
-  const [licenseEntryOpen, setLicenseEntryOpen] = useState(false);
+  const [signOutOpen, setSignOutOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // Der Ladenname wird beim Verlassen des Feldes gespeichert, nicht bei jedem Tastendruck –
+  // sonst stünde jeder Buchstabe einzeln in der Aktivitätsliste.
+  const [storeName, setStoreName] = useState(settings.storeName);
+  useEffect(() => setStoreName(settings.storeName), [settings.storeName]);
   const [muted, dangerForeground] = useThemeColor(['muted', 'danger-foreground']);
+  const staff = members.filter((member) => member.role === 'member').length;
 
   const purchaseValue = products.reduce(
     (sum, product) => sum + product.stock * product.purchasePrice,
@@ -58,12 +69,21 @@ export default function EinstellungenScreen() {
   const depositValue = products.reduce((sum, product) => sum + product.stock * product.deposit, 0);
   const lowCount = products.filter((product) => stockLevel(product) !== 'ok').length;
   const openOrders = orders.filter((order) => order.status === 'offen').length;
-  const daysLeft = license ? licenseDaysLeft(license) : 0;
-  const licenseText = license
-    ? `${license.kunde} · ${kindLabel(license)} bis ${licenseEnd(license).toLocaleDateString(
-        'de-DE',
-      )} · ${daysLeft === 0 ? 'letzter Tag' : daysLeft === 1 ? 'noch 1 Tag' : `noch ${daysLeft} Tage`}`
-    : 'Kein Lizenzcode hinterlegt.';
+
+  const saveStoreName = () => {
+    const name = storeName.trim();
+    if (name.length === 0) setStoreName(settings.storeName);
+    else if (name !== settings.storeName) setSettings({ storeName: name });
+  };
+
+  const reset = async () => {
+    setError(null);
+    try {
+      await resetAll();
+    } catch (caught) {
+      setError(messageFor(caught instanceof Error ? caught.message : String(caught)));
+    }
+  };
 
   return (
     <KeyboardAvoidingView
@@ -73,22 +93,28 @@ export default function EinstellungenScreen() {
       <ScrollView contentContainerClassName="gap-6 p-4 pb-16" keyboardShouldPersistTaps="handled">
         <View className="bg-surface border-border gap-4 rounded-2xl border p-4">
           <Typography type="h5">Laden</Typography>
-          <TextField>
+          <TextField isDisabled={!isOwner}>
             <Label>Name</Label>
             <Input
-              value={settings.storeName}
-              onChangeText={(value) => setSettings({ storeName: value })}
+              value={storeName}
+              onChangeText={setStoreName}
+              onBlur={saveStoreName}
+              onSubmitEditing={saveStoreName}
               placeholder="Späti Kreuzberg"
+              editable={isOwner}
             />
           </TextField>
-          <TextField>
-            <Label>Inhaber / Team</Label>
-            <Input
-              value={settings.ownerName}
-              onChangeText={(value) => setSettings({ ownerName: value })}
-              placeholder="optional"
-            />
-          </TextField>
+          <Button variant="secondary" onPress={() => router.push('/team')}>
+            <Users color={muted} size={18} />
+            <Button.Label>{`Team (${staff + 1} ${staff === 0 ? 'Person' : 'Personen'})`}</Button.Label>
+          </Button>
+          <Typography type="body-xs" className="text-muted">
+            {`Paket: ${plan.label} (${plan.priceLabel})${
+              plan.premiumUntil && !plan.complimentary
+                ? ` · bis ${new Date(plan.premiumUntil).toLocaleDateString('de-DE')}`
+                : ''
+            }`}
+          </Typography>
         </View>
 
         <AppearanceSection />
@@ -181,41 +207,46 @@ export default function EinstellungenScreen() {
             </>
           ) : null}
 
-          <Separator />
-
-          <Button variant="danger" onPress={() => setResetOpen(true)}>
-            <RotateCcw color={dangerForeground} size={18} />
-            <Button.Label>Alle Daten löschen</Button.Label>
-          </Button>
+          {isOwner ? (
+            <>
+              <Separator />
+              <Button variant="danger" onPress={() => setResetOpen(true)}>
+                <RotateCcw color={dangerForeground} size={18} />
+                <Button.Label>Alle Daten löschen</Button.Label>
+              </Button>
+            </>
+          ) : null}
+          {error ? <InfoBanner message={error} tone="warning" /> : null}
         </View>
 
         <View className="bg-surface border-border gap-3 rounded-2xl border p-4">
-          <View className="flex-row items-center gap-2">
-            <KeyRound color={muted} size={18} />
-            <Typography type="h5">Lizenz</Typography>
-          </View>
-          <View className="gap-1">
-            <Typography type="body-sm">{licenseText}</Typography>
-            <Typography type="body-sm">{`Paket: ${plan.label} (${plan.priceLabel})`}</Typography>
+          <Typography type="h5">Konto</Typography>
+          <Typography type="body-sm">
+            {isOwner
+              ? `Inhaber · ${email ?? ''}`
+              : `${me?.displayName ?? ''} · Mitarbeiter-Gerät`}
+          </Typography>
+          <Button
+            variant="secondary"
+            isDisabled={pending > 0}
+            onPress={() => setSignOutOpen(true)}
+          >
+            <LogOut color={muted} size={18} />
+            <Button.Label>Abmelden</Button.Label>
+          </Button>
+          {pending > 0 ? (
             <Typography type="body-xs" className="text-muted">
-              {`Danach ist die App gesperrt. Deine Daten bleiben erhalten und lassen sich exportieren. Einen neuen Code bekommst du von ${CONTACT}.`}
+              Abmelden geht erst, wenn alle Änderungen gespeichert sind (Internet nötig).
             </Typography>
-          </View>
-          {licenseEntryOpen ? (
-            <LicenseEntry onApplied={() => setLicenseEntryOpen(false)} />
-          ) : (
-            <Button variant="secondary" onPress={() => setLicenseEntryOpen(true)}>
-              <KeyRound color={muted} size={18} />
-              <Button.Label>Neuen Code eingeben</Button.Label>
-            </Button>
-          )}
+          ) : null}
         </View>
 
         <View className="bg-accent-soft flex-row gap-3 rounded-2xl p-4">
           <Info color={muted} size={18} />
           <Typography type="body-xs" className="flex-1">
-            Alles liegt nur auf diesem Gerät und funktioniert offline. Bestand, Zählungen und
-            Bestellungen bleiben gespeichert, bis du sie hier löschst.
+            Die Daten des Ladens liegen in Frankfurt (EU) und auf jedem Handy des Teams. Ohne
+            Internet geht alles weiter – die Änderungen werden nachgeholt, sobald wieder Netz da
+            ist.
           </Typography>
         </View>
       </ScrollView>
@@ -224,10 +255,23 @@ export default function EinstellungenScreen() {
         isOpen={resetOpen}
         onOpenChange={setResetOpen}
         title="Alle Daten löschen"
-        description="Produkte, Bewegungen, Bestellungen und laufende Zählungen werden entfernt. Das lässt sich nicht rückgängig machen."
+        description="Produkte, Bewegungen, Bestellungen und Notizen des ganzen Ladens werden entfernt – auf allen Handys. Das Team bleibt. Das lässt sich nicht rückgängig machen."
         confirmLabel="Löschen"
         destructive
-        onConfirm={resetAll}
+        onConfirm={() => void reset()}
+      />
+      <ConfirmDialog
+        isOpen={signOutOpen}
+        onOpenChange={setSignOutOpen}
+        title="Abmelden?"
+        description={
+          isOwner
+            ? 'Du kannst dich jederzeit mit E-Mail und Passwort wieder anmelden.'
+            : 'Auf diesem Gerät gibt es kein Passwort: Zum Wiederkommen brauchst du einen neuen Einladungscode vom Inhaber.'
+        }
+        confirmLabel="Abmelden"
+        destructive={!isOwner}
+        onConfirm={() => void signOut()}
       />
     </KeyboardAvoidingView>
   );

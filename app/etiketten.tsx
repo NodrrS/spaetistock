@@ -30,6 +30,7 @@ import {
   type LabelLayoutKey,
   sheetCount,
 } from '@/lib/labels';
+import { useSession } from '@/lib/cloud/session';
 import { printHtml, sharePdf } from '@/lib/print';
 import { useInventoryStore } from '@/lib/store';
 import { type Product, stockLevel } from '@/lib/types';
@@ -42,6 +43,7 @@ export default function EtikettenScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const products = useInventoryStore((state) => state.products);
   const setBarcode = useInventoryStore((state) => state.setBarcode);
+  const barcodeSlot = useSession((state) => state.me?.slot ?? 0);
 
   const [copies, setCopies] = useState<Record<string, number>>(id ? { [id]: 1 } : {});
   const [query, setQuery] = useState('');
@@ -97,7 +99,7 @@ export default function EtikettenScreen() {
 
   const generateBarcode = (product: Product) => {
     const taken = products.map((item) => item.barcode ?? '').filter((code) => code.length > 0);
-    setBarcode(product.id, nextInternalBarcode(taken));
+    setBarcode(product.id, nextInternalBarcode(taken, barcodeSlot));
     hapticSuccess();
     setNote({
       text: `${product.name}: interner Barcode erzeugt. Er lässt sich sofort scannen.`,
@@ -108,7 +110,7 @@ export default function EtikettenScreen() {
   const generateAllMissing = () => {
     const taken = products.map((item) => item.barcode ?? '').filter((code) => code.length > 0);
     for (const product of missingBarcodes) {
-      const code = nextInternalBarcode(taken);
+      const code = nextInternalBarcode(taken, barcodeSlot);
       taken.push(code);
       setBarcode(product.id, code);
     }

@@ -9,8 +9,7 @@ import { EmptyState } from '@/components/spaeti/EmptyState';
 import { ProductRow } from '@/components/spaeti/ProductRow';
 import { StatTile } from '@/components/spaeti/StatTile';
 import { InfoBanner } from '@/components/spaeti/ConfirmDialog';
-import { useLicenseStore } from '@/lib/license';
-import { licenseWarning } from '@/lib/licenseKey';
+import { useCanWrite } from '@/lib/plan';
 import { formatEuro } from '@/lib/format';
 import { useInventoryStore } from '@/lib/store';
 import { type Category, CATEGORIES, type Product, stockLevel } from '@/lib/types';
@@ -72,13 +71,17 @@ export default function BestandScreen() {
     });
   }, [products, category, onlyLow, query, sort]);
 
-  const license = useLicenseStore((state) => state.license);
-  const trialNote = license ? licenseWarning(license) : null;
+  const canWrite = useCanWrite();
   const openAnalytics = () => router.push('/auswertung');
 
   const header = (
     <View className="gap-4 pb-3">
-      {trialNote ? <InfoBanner tone="warning" message={trialNote} /> : null}
+      {canWrite ? null : (
+        <InfoBanner
+          tone="warning"
+          message="Nur lesen: Das Team ist größer als das Paket erlaubt. Bitte den Inhaber fragen."
+        />
+      )}
       <View className="flex-row items-center gap-2">
         <View className="flex-1">
           <SearchField value={query} onChange={setQuery}>

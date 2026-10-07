@@ -1,0 +1,3 @@
+-- Lokale Testdaten (nur npx supabase start / db reset, nie im Cloud-Projekt).
+-- Testkonten legt man über die App selbst an (Inhaber: E-Mail + Passwort, Mitarbeiter:
+-- Einladungscode). Lokal kommt keine Mail an – Bestätigung ist ausgeschaltet.

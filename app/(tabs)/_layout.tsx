@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useThemeColor } from 'heroui-native';
 import { useUniwind } from 'uniwind';
+import { HeaderStatus } from '@/components/spaeti/HeaderStatus';
 import { useResolvedAppearance } from '@/lib/appearance';
 
 export default function TabLayout() {
@@ -25,6 +26,7 @@ export default function TabLayout() {
           headerTintColor: foreground,
           headerTitleStyle: { color: foreground },
           headerShadowVisible: false,
+          headerRight: () => <HeaderStatus />,
           sceneStyle: { backgroundColor: background },
           tabBarStyle: {
             backgroundColor:

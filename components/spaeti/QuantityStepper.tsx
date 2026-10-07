@@ -7,6 +7,11 @@ import { cn } from '@/lib/utils';
 type Props = {
   value: number;
   onChange: (value: number) => void;
+  /**
+   * Für ± statt onChange: meldet nur die Änderung. Beim Bestand wichtig – zwei Handys, die
+   * gleichzeitig ± tippen, addieren sich dann, statt sich gegenseitig zu überschreiben.
+   */
+  onStep?: (delta: number) => void;
   min?: number;
   max?: number;
   step?: number;
@@ -17,6 +22,7 @@ type Props = {
 export function QuantityStepper({
   value,
   onChange,
+  onStep,
   min = 0,
   max = 9999,
   step = 1,
@@ -26,6 +32,13 @@ export function QuantityStepper({
   const [foreground] = useThemeColor(['foreground']);
 
   const clamp = (next: number) => Math.min(Math.max(next, min), max);
+  const stepBy = (direction: 1 | -1) => {
+    hapticTap();
+    const next = clamp(value + direction * step);
+    if (next === value) return;
+    if (onStep) onStep(next - value);
+    else onChange(next);
+  };
 
   return (
     <View className={cn('flex-row items-center gap-2', className)}>
@@ -34,10 +47,7 @@ export function QuantityStepper({
         size="sm"
         variant="tertiary"
         accessibilityLabel="Menge verringern"
-        onPress={() => {
-          hapticTap();
-          onChange(clamp(value - step));
-        }}
+        onPress={() => stepBy(-1)}
       >
         <Minus color={foreground} size={18} />
       </Button>
@@ -59,10 +69,7 @@ export function QuantityStepper({
         size="sm"
         variant="tertiary"
         accessibilityLabel="Menge erhöhen"
-        onPress={() => {
-          hapticTap();
-          onChange(clamp(value + step));
-        }}
+        onPress={() => stepBy(1)}
       >
         <Plus color={foreground} size={18} />
       </Button>

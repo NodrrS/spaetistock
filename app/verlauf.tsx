@@ -25,9 +25,9 @@ function renderItem({ item }: { item: Movement }) {
           {item.productName}
         </Typography>
         <Typography type="body-xs" className="text-muted">
-          {`${MOVEMENT_REASON_LABELS[item.reason]}${item.note ? ` · ${item.note}` : ''} · ${formatDateTime(
-            item.createdAt,
-          )}`}
+          {`${MOVEMENT_REASON_LABELS[item.reason]}${item.note ? ` · ${item.note}` : ''}${
+            item.actorName ? ` · ${item.actorName}` : ''
+          } · ${formatDateTime(item.createdAt)}`}
         </Typography>
       </View>
       <View className="items-end gap-1">

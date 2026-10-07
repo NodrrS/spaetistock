@@ -30,6 +30,14 @@ export function formatDate(iso: string): string {
   return dateOnly.format(new Date(iso));
 }
 
+/** Uhrzeit, und wenn nicht von heute, das Datum dazu: „14:02“ bzw. „7.10., 14:02“. */
+export function formatTime(iso: string): string {
+  const date = new Date(iso);
+  const time = date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  if (date.toDateString() === new Date().toDateString()) return time;
+  return `${date.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })}, ${time}`;
+}
+
 export function formatDelta(delta: number): string {
   return delta > 0 ? `+${delta}` : `${delta}`;
 }

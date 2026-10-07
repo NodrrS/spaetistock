@@ -1,34 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { BrowserMultiFormatReader, type IScannerControls } from '@zxing/browser';
-import { BarcodeFormat, DecodeHintType } from '@zxing/library';
-import { Camera, ScanLine } from 'lucide-react-native';
+import { ScanLine } from 'lucide-react-native';
 import { Button, SearchField, Typography, useThemeColor } from 'heroui-native';
 import { ScrollView, View } from 'react-native';
+import { CodeScanner } from '@/components/spaeti/CodeScanner';
 import { EmptyState } from '@/components/spaeti/EmptyState';
 import { ProductRow } from '@/components/spaeti/ProductRow';
+import { parseInviteCode } from '@/lib/cloud/invite';
+import { useSession } from '@/lib/cloud/session';
 import { useInventoryStore } from '@/lib/store';
-
-type CameraState = 'starting' | 'scanning' | 'denied' | 'unsupported' | 'error';
-
-const FORMATS = [
-  BarcodeFormat.QR_CODE,
-  BarcodeFormat.EAN_13,
-  BarcodeFormat.EAN_8,
-  BarcodeFormat.UPC_A,
-  BarcodeFormat.UPC_E,
-  BarcodeFormat.CODE_128,
-  BarcodeFormat.CODE_39,
-  BarcodeFormat.DATA_MATRIX,
-];
-
-function cameraSupported(): boolean {
-  return (
-    typeof navigator !== 'undefined' &&
-    typeof navigator.mediaDevices?.getUserMedia === 'function' &&
-    (typeof window === 'undefined' || window.isSecureContext)
-  );
-}
 
 /**
  * Browser-Variante des Scanners: liest QR-Codes und EAN-Barcodes über die
@@ -38,74 +18,26 @@ function cameraSupported(): boolean {
 export default function ScanWebScreen() {
   const router = useRouter();
   const products = useInventoryStore((state) => state.products);
+  const shopName = useSession((state) => state.shop?.name);
   const [muted] = useThemeColor(['muted']);
 
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const lockedRef = useRef(false);
-  // Einmal beim Mount entschieden, damit der Reader nicht bei jedem Statuswechsel neu startet.
-  const supported = useRef(cameraSupported()).current;
-  const [camera, setCamera] = useState<CameraState>(supported ? 'starting' : 'unsupported');
   const [unknown, setUnknown] = useState<string | null>(null);
+  const [invite, setInvite] = useState(false);
   const [query, setQuery] = useState('');
 
-  useEffect(() => {
-    if (!supported) return undefined;
-    const video = videoRef.current;
-    if (!video) return undefined;
-
-    const hints = new Map<DecodeHintType, unknown>();
-    hints.set(DecodeHintType.POSSIBLE_FORMATS, FORMATS);
-    hints.set(DecodeHintType.TRY_HARDER, true);
-    const reader = new BrowserMultiFormatReader(hints, { delayBetweenScanAttempts: 250 });
-
-    let controls: IScannerControls | null = null;
-    let cancelled = false;
-
-    reader
-      .decodeFromConstraints(
-        { audio: false, video: { facingMode: { ideal: 'environment' } } },
-        video,
-        (result) => {
-          if (!result || lockedRef.current) return;
-          const text = result.getText().trim();
-          if (text.length === 0) return;
-          lockedRef.current = true;
-
-          const product = useInventoryStore
-            .getState()
-            .products.find((item) => item.barcode === text);
-          if (product) {
-            router.replace({ pathname: '/produkt/[id]', params: { id: product.id } });
-            return;
-          }
-          setUnknown(text);
-        },
-      )
-      .then((started) => {
-        if (cancelled) {
-          started.stop();
-          return;
-        }
-        controls = started;
-        setCamera('scanning');
-      })
-      .catch((error: unknown) => {
-        if (cancelled) return;
-        const name = error instanceof Error ? error.name : '';
-        setCamera(
-          name === 'NotAllowedError' || name === 'SecurityError'
-            ? 'denied'
-            : name === 'NotFoundError' || name === 'OverconstrainedError'
-              ? 'unsupported'
-              : 'error',
-        );
-      });
-
-    return () => {
-      cancelled = true;
-      controls?.stop();
-    };
-  }, [supported, router]);
+  const handleCode = (text: string) => {
+    const product = useInventoryStore.getState().products.find((item) => item.barcode === text);
+    if (product) {
+      router.replace({ pathname: '/produkt/[id]', params: { id: product.id } });
+      return;
+    }
+    // Ein Einladungscode hier heißt: Dieses Gerät ist schon im Laden.
+    if (parseInviteCode(text) && /beitreten/.test(text)) {
+      setInvite(true);
+      return;
+    }
+    setUnknown(text);
+  };
 
   const matches = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -120,42 +52,24 @@ export default function ScanWebScreen() {
 
   const resumeScan = () => {
     setUnknown(null);
-    lockedRef.current = false;
+    setInvite(false);
   };
-
-  const cameraHint =
-    camera === 'denied'
-      ? 'Kamerazugriff wurde abgelehnt. Erlaube ihn in den Browser-Einstellungen für diese Seite oder gib den Code unten ein.'
-      : camera === 'unsupported'
-        ? 'Auf diesem Gerät steht keine Kamera zur Verfügung. Gib den Code unten ein.'
-        : camera === 'error'
-          ? 'Die Kamera konnte nicht gestartet werden. Gib den Code unten ein.'
-          : camera === 'starting'
-            ? 'Kamera wird gestartet …'
-            : 'QR-Code oder Barcode in den Rahmen halten.';
 
   return (
     <View className="bg-background flex-1">
       <ScrollView contentContainerClassName="gap-4 p-4 pb-8" keyboardShouldPersistTaps="handled">
-        <View className="overflow-hidden rounded-2xl bg-black" style={{ aspectRatio: 3 / 4 }}>
-          {camera === 'unsupported' ? (
-            <View className="flex-1 items-center justify-center">
-              <Camera color="#ffffff" size={32} />
-            </View>
-          ) : (
-            <video
-              ref={videoRef}
-              muted
-              autoPlay
-              playsInline
-              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-            />
-          )}
-        </View>
+        <CodeScanner onCode={handleCode} paused={unknown !== null || invite} />
 
-        <Typography type="body-sm" className="text-muted text-center">
-          {cameraHint}
-        </Typography>
+        {invite ? (
+          <View className="bg-accent-soft gap-3 rounded-2xl p-4">
+            <Typography type="body-sm">
+              {`Das ist ein Einladungscode. Dieses Gerät gehört schon zu ${shopName ?? 'einem Laden'} – hier gibt es nichts zu tun.`}
+            </Typography>
+            <Button variant="secondary" onPress={resumeScan}>
+              <Button.Label>Weiter scannen</Button.Label>
+            </Button>
+          </View>
+        ) : null}
 
         {unknown ? (
           <View className="bg-accent-soft gap-3 rounded-2xl p-4">

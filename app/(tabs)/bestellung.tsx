@@ -28,6 +28,7 @@ import { EmptyState } from '@/components/spaeti/EmptyState';
 import { QuantityStepper } from '@/components/spaeti/QuantityStepper';
 import {
   formatDateTime,
+  formatTime,
   formatEuro,
   formatOrderQuantity,
   formatOrderQuantityLong,
@@ -36,7 +37,9 @@ import {
 } from '@/lib/format';
 import { hapticSuccess, hapticTap } from '@/lib/haptics';
 import { orderNoteDraft } from '@/lib/notes';
+import { latestOpenOrderBySupplier, onOrderByProduct } from '@/lib/ordering';
 import { type ShareResult, shareText } from '@/lib/shareText';
+import { useDevicePrefs } from '@/lib/devicePrefs';
 import { lowStockProducts, reorderLines, useInventoryStore } from '@/lib/store';
 import {
   type Order,
@@ -94,12 +97,16 @@ export default function BestellungScreen() {
   const receiveOrder = useInventoryStore((state) => state.receiveOrder);
   const deleteOrder = useInventoryStore((state) => state.deleteOrder);
   const addNote = useInventoryStore((state) => state.addNote);
-  const unitMode = useInventoryStore((state) => state.orderUnitMode);
-  const setUnitMode = useInventoryStore((state) => state.setOrderUnitMode);
+  const unitMode = useDevicePrefs((state) => state.orderUnitMode);
+  const setUnitMode = useDevicePrefs((state) => state.setOrderUnitMode);
 
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [banner, setBanner] = useState<string | null>(null);
   const [orderToDelete, setOrderToDelete] = useState<Order | null>(null);
+  /** Nach Kopieren/Teilen: fragen, ob die Liste als bestellt gilt. */
+  const [markPrompt, setMarkPrompt] = useState<{ supplier: string; lines: OrderLine[] } | null>(
+    null,
+  );
   /** Aus dem Vorschlag entfernte Produkte – nur für diese Sitzung. */
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
   /** Aufgeklappte Lieferanten; standardmäßig ist alles zugeklappt. */
@@ -119,13 +126,17 @@ export default function BestellungScreen() {
     [products],
   );
 
+  /** Schon bestellt, noch nicht geliefert – zieht der Vorschlag ab. */
+  const onOrder = useMemo(() => onOrderByProduct(orders), [orders]);
+  const latestOpen = useMemo(() => latestOpenOrderBySupplier(orders), [orders]);
+
   const groups = useMemo(() => {
-    const suggested = lowStockProducts(products);
+    const suggested = lowStockProducts(products, onOrder);
     const suggestedIds = new Set(suggested.map((product) => product.id));
     const added = products.filter(
       (product) => extra.has(product.id) && !suggestedIds.has(product.id),
     );
-    const lines = [...reorderLines(suggested), ...added.map(manualLine)].filter(
+    const lines = [...reorderLines(suggested, onOrder), ...added.map(manualLine)].filter(
       (line) => !hidden.has(line.productId),
     );
     const supplierById = new Map(products.map((product) => [product.id, product.supplier]));
@@ -142,7 +153,7 @@ export default function BestellungScreen() {
         lines: [...supplierLines].sort((a, b) => a.name.localeCompare(b.name, 'de')),
       }))
       .sort((a, b) => a.supplier.localeCompare(b.supplier, 'de'));
-  }, [products, hidden, extra]);
+  }, [products, hidden, extra, onOrder]);
 
   /** Während der Suche bleiben nur die Treffer stehen, sonst scrollt man an ihnen vorbei. */
   const visibleGroups = useMemo(() => {
@@ -376,6 +387,7 @@ export default function BestellungScreen() {
   const handleCopy = (supplier: string, lines: OrderLine[]) => {
     void Clipboard.setStringAsync(orderText(supplier, lines));
     setBanner('Bestellliste kopiert.');
+    setMarkPrompt({ supplier, lines });
   };
 
   /** Teilen-Menü des Systems; wo es das nicht gibt, landet die Liste in der Zwischenablage. */
@@ -391,9 +403,13 @@ export default function BestellungScreen() {
     if (result === 'unavailable') {
       await Clipboard.setStringAsync(text);
       setBanner('Teilen geht auf diesem Gerät nicht – die Liste ist kopiert.');
+      setMarkPrompt({ supplier, lines });
       return;
     }
-    if (result === 'shared') setBanner('Bestellliste geteilt.');
+    if (result === 'shared') {
+      setBanner('Bestellliste geteilt.');
+      setMarkPrompt({ supplier, lines });
+    }
   };
 
   const renderItem = ({ item }: { item: Row }) => {
@@ -452,7 +468,7 @@ export default function BestellungScreen() {
         (sum, line) => sum + quantityFor(line) * line.purchasePrice,
         0,
       );
-      const hasOpen = openOrders.some((order) => order.supplier === item.supplier);
+      const open = latestOpen.get(item.supplier);
       const Chevron = item.expanded ? ChevronUp : ChevronDown;
 
       return (
@@ -473,9 +489,13 @@ export default function BestellungScreen() {
                   {`${formatPositions(item.lines.length)} · ${formatEuro(total)}`}
                 </Typography>
               </View>
-              {hasOpen ? (
+              {open ? (
                 <Chip variant="soft" color="warning" size="sm">
-                  <Chip.Label>offen</Chip.Label>
+                  <Chip.Label>
+                    {open.createdByName
+                      ? `bestellt · ${open.createdByName} ${formatTime(open.createdAt)}`
+                      : 'offen'}
+                  </Chip.Label>
                 </Chip>
               ) : null}
               <Chevron color={muted} size={18} />
@@ -505,7 +525,11 @@ export default function BestellungScreen() {
                           {line.name}
                         </Typography>
                         <Typography type="body-xs" className="text-muted">
-                          {`${info?.stock ?? 0} / ${info?.parLevel ?? 0}`}
+                          {`${info?.stock ?? 0} / ${info?.parLevel ?? 0}${
+                            onOrder.get(line.productId)
+                              ? ` · unterwegs ${onOrder.get(line.productId) ?? 0}`
+                              : ''
+                          }`}
                         </Typography>
                       </View>
                       <View className="flex-row items-center gap-2">
@@ -586,9 +610,9 @@ export default function BestellungScreen() {
         </View>
 
         <Typography type="body-xs" className="text-muted">
-          {`${formatDateTime(order.createdAt)} · ${formatPositions(
-            order.lines.length,
-          )} · ${formatEuro(total)}`}
+          {`${formatDateTime(order.createdAt)}${
+            order.createdByName ? ` · ${order.createdByName}` : ''
+          } · ${formatPositions(order.lines.length)} · ${formatEuro(total)}`}
         </Typography>
 
         <View className="gap-1">
@@ -619,7 +643,11 @@ export default function BestellungScreen() {
             </Button>
           ) : (
             <Typography type="body-xs" className="text-muted flex-1">
-              {order.receivedAt ? `Geliefert ${formatDateTime(order.receivedAt)}` : 'Geliefert'}
+              {order.receivedAt
+                ? `Geliefert ${formatDateTime(order.receivedAt)}${
+                    order.receivedByName ? ` · ${order.receivedByName}` : ''
+                  }`
+                : 'Geliefert'}
             </Typography>
           )}
           <Button
@@ -702,6 +730,21 @@ export default function BestellungScreen() {
         extraData={unitMode}
         contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
         keyboardShouldPersistTaps="handled"
+      />
+
+      <ConfirmDialog
+        isOpen={markPrompt !== null}
+        onOpenChange={(value) => {
+          if (!value) setMarkPrompt(null);
+        }}
+        title="Als bestellt markieren?"
+        description="Dann zählen die Mengen als unterwegs, bis du den Wareneingang buchst – so bestellt niemand im Team dasselbe noch einmal."
+        confirmLabel="Ja, bestellt"
+        cancelLabel="Nur kopiert"
+        onConfirm={() => {
+          if (markPrompt) handleCreate(markPrompt.supplier, markPrompt.lines);
+          setMarkPrompt(null);
+        }}
       />
 
       <ConfirmDialog

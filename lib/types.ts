@@ -42,9 +42,11 @@ export type Product = {
   supplier: string;
   createdAt: string;
   updatedAt: string;
+  /** Wer zuletzt geändert hat (vom Server, nur Anzeige). */
+  updatedByName?: string;
 };
 
-export type ProductDraft = Omit<Product, 'id' | 'createdAt' | 'updatedAt'>;
+export type ProductDraft = Omit<Product, 'id' | 'createdAt' | 'updatedAt' | 'updatedByName'>;
 
 /**
  * Ein Lieferant als eigener Eintrag statt nur als Freitext am Produkt. Dadurch
@@ -64,6 +66,8 @@ export type Note = {
   body: string;
   createdAt: string;
   updatedAt: string;
+  /** Wer zuletzt geändert hat (vom Server, nur Anzeige). */
+  updatedByName?: string;
 };
 
 /** Erste nicht leere Zeile des Textes, für die Vorschau in der Liste. */
@@ -137,6 +141,9 @@ export type Movement = {
   reason: MovementReason;
   note?: string;
   createdAt: string;
+  /** Wer gebucht hat (vom Server). Ältere Buchungen haben keinen Namen. */
+  memberId?: string;
+  actorName?: string;
 };
 
 export type CountScope = 'alle' | Category;
@@ -147,6 +154,8 @@ export type CountSession = {
   scope: CountScope;
   /** productId -> gezählte Menge */
   entries: Record<string, number>;
+  /** productId -> wann gezählt (ISO). Verkäufe danach rechnet der Server oben drauf. */
+  countedAt?: Record<string, string>;
 };
 
 export type OrderLine = {
@@ -166,6 +175,8 @@ export type Order = {
   receivedAt?: string;
   status: 'offen' | 'geliefert';
   lines: OrderLine[];
+  createdByName?: string;
+  receivedByName?: string;
 };
 
 /** Mengenangabe in Bestellungen: ganze Gebinde (Kisten) oder einzelne Einheiten. */

@@ -160,14 +160,17 @@ export function encodeEan(raw: string): EncodedBarcode | null {
 
 /**
  * Interner EAN-13 für Produkte ohne Herstellerbarcode.
- * Präfix 2 ist für den Eigenbedarf im Laden reserviert.
+ * Präfix 2 ist für den Eigenbedarf im Laden reserviert. Danach zwei Ziffern Slot des
+ * Teammitglieds (Inhaber 00): So vergeben zwei Handys nie denselben Code, auch offline.
+ * Slot 00 ergibt genau die Codes von früher (2 + elfstelliger Zähler).
  */
-export function nextInternalBarcode(taken: Iterable<string>): string {
+export function nextInternalBarcode(taken: Iterable<string>, slot = 0): string {
   const used = new Set<string>();
   for (const code of taken) used.add(digitsOnly(code));
+  const prefix = `2${String(Math.min(Math.max(Math.trunc(slot), 0), 99)).padStart(2, '0')}`;
 
-  for (let counter = 1; counter < 99999999999; counter += 1) {
-    const data = `2${String(counter).padStart(11, '0')}`;
+  for (let counter = 1; counter < 999999999; counter += 1) {
+    const data = `${prefix}${String(counter).padStart(9, '0')}`;
     const code = `${data}${ean13CheckDigit(data)}`;
     if (!used.has(code)) return code;
   }

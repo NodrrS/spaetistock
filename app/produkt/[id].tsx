@@ -24,6 +24,7 @@ import { SupplierPriceSection } from '@/components/spaeti/SupplierPriceSection';
 import { encodeEan, nextInternalBarcode } from '@/lib/barcode';
 import { formatDateTime, formatDelta, formatEuro } from '@/lib/format';
 import { hapticSuccess, hapticTap } from '@/lib/haptics';
+import { useSession } from '@/lib/cloud/session';
 import { productNoteDraft } from '@/lib/notes';
 import { selectProductById, useInventoryStore } from '@/lib/store';
 import { goBackOrReplace } from '@/lib/navigation';
@@ -50,6 +51,7 @@ export default function ProduktDetailScreen() {
   const movements = useInventoryStore((state) => state.movements);
   const setStock = useInventoryStore((state) => state.setStock);
   const adjustStock = useInventoryStore((state) => state.adjustStock);
+  const barcodeSlot = useSession((state) => state.me?.slot ?? 0);
   const updateProduct = useInventoryStore((state) => state.updateProduct);
   const deleteProduct = useInventoryStore((state) => state.deleteProduct);
   const addNote = useInventoryStore((state) => state.addNote);
@@ -148,6 +150,7 @@ export default function ProduktDetailScreen() {
             <QuantityStepper
               value={product.stock}
               onChange={(next) => setStock(product.id, next, 'korrektur')}
+              onStep={(delta) => adjustStock(product.id, delta, 'korrektur')}
             />
             <Typography type="body-xs" className="text-muted flex-1">
               Bestand direkt korrigieren
@@ -262,7 +265,7 @@ export default function ProduktDetailScreen() {
                   const taken = products
                     .map((item) => item.barcode ?? '')
                     .filter((code) => code.length > 0);
-                  setBarcode(product.id, nextInternalBarcode(taken));
+                  setBarcode(product.id, nextInternalBarcode(taken, barcodeSlot));
                   hapticSuccess();
                 }}
               >

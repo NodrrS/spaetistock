@@ -1,32 +1,37 @@
-import { useLicenseStore } from './license';
+import { useSession } from './cloud/session';
+import { planOf, writerIds } from './planRules';
 
-/**
- * Pakete. Die Preise stehen nur hier, damit eine Preisänderung eine Zeile ist.
- *
- * Welches Paket ein Kunde hat, steht in seinem Lizenzcode (scripts/lizenz.ts). Die
- * Tagessummen für die Auswertung sammelt die App immer, auch bei Basis: Wer später auf
- * Premium wechselt, sieht sofort die zurückliegenden Wochen.
- */
-export const BASIC_PRICE = '15 €';
-export const PREMIUM_PRICE = '20 €';
+export {
+  FREE_MEMBER_LIMIT,
+  type Plan,
+  planOf,
+  PREMIUM_MEMBER_LIMIT,
+  PREMIUM_PRICE,
+  todayIn,
+  writerIds,
+} from './planRules';
 
-export type Plan = {
-  premium: boolean;
-  /** Kostenlos: die App zeigt keine Preise, in den Einstellungen steht „kostenlos“. */
-  free: boolean;
-  label: string;
-  /** Was in den Einstellungen hinter dem Paket steht. */
-  priceLabel: string;
-};
+/** Darf dieses Gerät gerade schreiben? (Server prüft es ohnehin noch einmal.) */
+export function canWrite(): boolean {
+  const { status, shop, me, members } = useSession.getState();
+  if (status !== 'ready' || !me) return false;
+  if (me.role === 'owner') return true;
+  const all = members.some((member) => member.id === me.id) ? members : [...members, me];
+  return writerIds(all, planOf(shop).memberLimit).has(me.id);
+}
 
-export function usePlan(): Plan {
-  const license = useLicenseStore((state) => state.license);
-  const premium = license?.premium ?? false;
-  const free = license?.free ?? false;
-  return {
-    premium,
-    free,
-    label: premium ? 'Premium' : 'Basis',
-    priceLabel: free ? 'kostenlos' : `${premium ? PREMIUM_PRICE : BASIC_PRICE} im Monat`,
-  };
+export function usePlan(): ReturnType<typeof planOf> {
+  const shop = useSession((state) => state.shop);
+  return planOf(shop);
+}
+
+export function useCanWrite(): boolean {
+  const status = useSession((state) => state.status);
+  const shop = useSession((state) => state.shop);
+  const me = useSession((state) => state.me);
+  const members = useSession((state) => state.members);
+  if (status !== 'ready' || !me) return false;
+  if (me.role === 'owner') return true;
+  const all = members.some((member) => member.id === me.id) ? members : [...members, me];
+  return writerIds(all, planOf(shop).memberLimit).has(me.id);
 }

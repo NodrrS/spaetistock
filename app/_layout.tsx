@@ -27,7 +27,7 @@ import { registerServiceWorker } from '@/lib/registerServiceWorker';
 import { InstallPrompt } from '@/components/InstallPrompt';
 import { GlowBackground } from '@/components/spaeti/GlowBackground';
 import { HeaderBackButton } from '@/components/spaeti/HeaderBackButton';
-import { LicenseGate } from '@/components/spaeti/LicenseGate';
+import { AuthGate } from '@/components/spaeti/AuthGate';
 
 // Im Web legen die Tabs inaktive Screens sonst nur per z-index nach hinten.
 // Mit durchsichtigen Glas-Hintergründen schienen sie dann alle durcheinander;
@@ -89,10 +89,11 @@ export default function RootLayout() {
       <GlowBackground />
       <HeroUINativeProvider>
         <ThemeProvider value={navigationThemes[base]}>
-          <LicenseGate>
+          <AuthGate>
             <RootNavigator />
-            <InstallPrompt />
-          </LicenseGate>
+          </AuthGate>
+          {/* Außerhalb des Gates: Mitarbeiter sollen die App installieren, BEVOR sie beitreten. */}
+          <InstallPrompt />
         </ThemeProvider>
       </HeroUINativeProvider>
     </GestureHandlerRootView>
@@ -178,6 +179,21 @@ function RootNavigator() {
           headerLeft: () => <HeaderBackButton variant="back" fallback="/einstellungen" />,
         }}
       />
+      <Stack.Screen
+        name="team"
+        options={{
+          title: 'Team',
+          headerLeft: () => <HeaderBackButton variant="back" fallback="/einstellungen" />,
+        }}
+      />
+      <Stack.Screen
+        name="aktivitaet"
+        options={{
+          title: 'Aktivität',
+          headerLeft: () => <HeaderBackButton variant="back" fallback="/" />,
+        }}
+      />
+      <Stack.Screen name="beitreten" options={{ headerShown: false }} />
     </Stack>
   );
 }
