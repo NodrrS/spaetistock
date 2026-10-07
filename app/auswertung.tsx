@@ -6,9 +6,9 @@ import { ScrollView, View } from 'react-native';
 import { EmptyState } from '@/components/spaeti/EmptyState';
 import { type Coverage, coverage, MIN_BASIS_DAYS, runningLow } from '@/lib/analytics';
 import { formatUnits } from '@/lib/format';
-import { BASIC_PRICE, FREE, PREMIUM, PREMIUM_PRICE } from '@/lib/plan';
+import { BASIC_PRICE, PREMIUM_PRICE, usePlan } from '@/lib/plan';
 import { useInventoryStore } from '@/lib/store';
-import { CONTACT } from '@/lib/trial';
+import { CONTACT } from '@/lib/license';
 
 /** So weit voraus schaut „Wird bald leer“ – etwa eine Lieferwoche. */
 const LOOKAHEAD_DAYS = 7;
@@ -33,7 +33,7 @@ function daysLeftLabel(item: Coverage): string {
  * Was ein Basis-Kunde sieht. Bewusst mit einer echten Zahl aus seinen Daten: „3 Produkte
  * werden bald leer“ ist ein besseres Argument als jede Funktionsliste.
  */
-function PremiumTeaser({ soon }: { soon: number }) {
+function PremiumTeaser({ soon, free }: { soon: number; free: boolean }) {
   const [accent] = useThemeColor(['accent']);
   return (
     <ScrollView className="bg-background flex-1" contentContainerClassName="gap-4 p-4 pb-16">
@@ -62,7 +62,7 @@ function PremiumTeaser({ soon }: { soon: number }) {
           Wochen, nicht erst ab diesem Tag.
         </Typography>
         <Typography type="body-sm" className="text-muted">
-          {FREE
+          {free
             ? `Zum Freischalten melde dich bei ${CONTACT}.`
             : `Premium kostet ${PREMIUM_PRICE} im Monat statt ${BASIC_PRICE}. Zum Freischalten melde dich bei ${CONTACT}.`}
         </Typography>
@@ -76,13 +76,14 @@ export default function AuswertungScreen() {
   const products = useInventoryStore((state) => state.products);
   const daily = useInventoryStore((state) => state.daily);
   const [muted, warning, success] = useThemeColor(['muted', 'warning', 'success']);
+  const { premium, free } = usePlan();
 
   const result = useMemo(() => coverage(daily, products), [daily, products]);
   const low = useMemo(() => runningLow(result, LOOKAHEAD_DAYS), [result]);
 
-  if (!PREMIUM) {
+  if (!premium) {
     // Nur Produkte, die noch etwas haben – leere zeigt schon die Kachel „Nachordern“.
-    return <PremiumTeaser soon={low.filter((item) => item.product.stock > 0).length} />;
+    return <PremiumTeaser soon={low.filter((item) => item.product.stock > 0).length} free={free} />;
   }
 
   if (result.basisDays === 0) {

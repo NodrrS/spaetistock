@@ -52,3 +52,6 @@ bun.lockb
 
 # lokale Build-Variablen (Testphase, Kontakt)
 .env
+
+# Lizenz: privater Schlüssel und Liste der ausgestellten Codes
+scripts/keys/

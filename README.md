@@ -49,55 +49,66 @@ npx eas build -p ios --profile preview       # TestFlight, braucht Apple-Develop
 Expo SDK 54, Expo Router, React Native 0.81, TypeScript, zustand + AsyncStorage,
 heroui-native + uniwind (Tailwind), xlsx, ZXing (Web-Scanner).
 
-## Testphase (harte Ablaufsperre)
+## Lizenzcodes (Laufzeit und Paket je Kunde)
 
-Das Enddatum wird beim Build als Quelltext nach `lib/trialConfig.ts` geschrieben
-(`scripts/set-trial.mjs`) und ist damit fest im Artefakt. Nach dem Datum zeigt die App
-nur noch einen Sperrbildschirm, auf dem die Daten weiterhin als JSON-Sicherung
-exportiert werden können. Es werden nie Daten gelöscht.
+Ein Build ist für alle Kunden derselbe. Was ein Kunde darf, steht in seinem **Lizenzcode**:
+Laden, Enddatum, Paket (Basis/Premium), kostenlos ja/nein, Testphase oder Abo. Der Code ist
+Ed25519-signiert (`lib/licenseKey.ts`, tweetnacl); die App kennt nur den öffentlichen
+Schlüssel (`lib/licensePublicKey.ts`) und prüft offline. Ohne gültigen Code zeigt die App den
+Sperrbildschirm mit Eingabefeld, auf dem die Daten weiterhin als JSON-Sicherung exportiert
+werden können. Es werden nie Daten gelöscht.
 
-### Verlängern nach Zahlung (Standardfall)
-
-```bash
-npm run renew
-```
-
-Ohne Angaben läuft die Testphase ab **heute** 30 Tage. Das ist bewusst der ganze
-Verlängerungs-Workflow: Kunde zahlt → dieser eine Befehl → `dist/` neu veröffentlichen.
-Jede Verlängerung ist damit immer nur ein festes 30-Tage-Fenster ab dem Zahltag, nie aus
-Versehen unbegrenzt — zahlt er nächsten Monat nicht, läuft die App von selbst wieder ab,
-ohne dass irgendwer manuell nachsperren muss.
-
-Andere Laufzeit für dieses eine Mal:
+### Einmalig: Schlüsselpaar
 
 ```bash
-EXPO_PUBLIC_TRIAL_DAYS=14 npm run renew
+npm run lizenz:init
 ```
 
-### Festes Datum (Sonderfall)
+Legt `scripts/keys/lizenz-privat.key` an (nicht im Git – **sichern**, ohne ihn gibt es keine
+neuen Codes) und schreibt den öffentlichen Schlüssel nach `lib/licensePublicKey.ts`
+(einchecken, steckt im Build).
 
-Für ein Enddatum, das nicht mit dem Build-Tag zusammenhängt (z. B. ein vereinbartes
-Pilot-Ende):
+### Code ausstellen
 
 ```bash
-EXPO_PUBLIC_TRIAL_ENDS_AT=2026-11-30 EXPO_PUBLIC_CONTACT="Nodirbek, 0170 1234567" npm run build:pwa
+npm run lizenz -- --kunde "Späti Kreuzberg" --test      # 7 Tage Testphase, Premium
+npm run lizenz -- --kunde "Späti Kreuzberg"             # 30 Tage Abo, Premium
+npm run lizenz -- --kunde "Späti Kreuzberg" --basis     # ohne Auswertung
+npm run lizenz -- --kunde "Brudi Späti" --bis 2027-12-31 --kostenlos
+npm run lizenz -- --tage 90 --kunde "Späti Kreuzberg"   # andere Laufzeit
+npm run lizenz -- --pruefen <code>                      # Code lesen
+npm run lizenz -- --liste                               # alle ausgestellten Codes
 ```
 
-In beiden Fällen: Ein Build mit späterem Enddatum entsperrt eine bereits gesperrte
-Installation zuverlässig — der gemerkte Zeitstempel hängt am Enddatum des jeweiligen
-Builds und wird bei einem neuen Datum verworfen. `npm run build:pwa` (und damit auch
-`npm run renew`) bricht ab, wenn das Datum ungültig ist oder nicht im fertigen Bundle
-landet (`scripts/verify-build.mjs`).
+Das Skript druckt den Code samt fertiger WhatsApp-Nachricht und notiert ihn in
+`scripts/keys/lizenzen.csv`. Der Kunde kopiert den Code aus der Nachricht und tippt in der
+App auf „Einfügen“ → „Freischalten“ (beim Start oder unter Einstellungen → Lizenz). Die
+ganze Nachricht darf mit in der Zwischenablage sein, der Code wird herausgelesen.
+
+Verlängern = neuer Code mit späterem Datum. Ein gültiger Code schaltet eine gesperrte
+Installation sofort wieder frei; der gemerkte Zeitstempel gegen verstellte Uhren hängt am
+jeweiligen Code und wird bei einem neuen verworfen.
+
+### Bauen und ausliefern
+
+```bash
+EXPO_PUBLIC_CONTACT="Nodirbek, 0170 1234567" npm run build:pwa   # Kontakt bleibt danach
+npm run deploy                                                   # alle Kundenprojekte
+```
+
+`npm run build:pwa` bricht ab, wenn der Build-Zeitstempel oder der öffentliche Schlüssel
+nicht im fertigen Bundle landet (`scripts/verify-build.mjs`). Der Playground
+(`npm run deploy:playground`) läuft ohne Code als kostenloses Premium, ein Jahr ab Build.
 
 ### Was der Ladeninhaber merkt
 
-- **Verlängerung braucht einmal Internet.** Die PWA lädt den neuen Build über den Service
-  Worker. In der Praxis waren dafür bis zu **drei Starts** nötig, bis der neue Stand aktiv
-  war. Beim Ausliefern also sagen: App online öffnen, einmal schließen, nochmal öffnen.
-- Sieben Tage vor Schluss erscheint ein Hinweis im Bestand, die Einstellungen zeigen
-  dauerhaft „Testphase bis … · noch N Tage“.
-- Geht die Geräteuhr offensichtlich falsch (vor dem Build-Zeitpunkt), zeigt die App
-  „Datum prüfen“ statt einer falschen Ablaufmeldung.
+- **Verlängern braucht kein Internet und keinen neuen Build:** Code per WhatsApp, in der App
+  einfügen, fertig. Ein neuer Build (Funktionen) kommt über den Service Worker; dafür waren
+  in der Praxis bis zu **drei Starts** mit Internet nötig.
+- Drei Tage (Testphase) bzw. sieben Tage (Abo) vor Schluss erscheint ein Hinweis im Bestand,
+  die Einstellungen zeigen dauerhaft „Laden · Testphase bis … · noch N Tage“.
+- Geht die Geräteuhr offensichtlich falsch (vor dem Build oder vor der Ausstellung des
+  Codes), zeigt die App „Datum prüfen“ statt einer falschen Ablaufmeldung.
 
 ### Grenzen — ehrlich
 

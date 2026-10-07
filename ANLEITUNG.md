@@ -194,21 +194,26 @@ Dort gibt es auch:
 
 ---
 
-## 10. Testphase
+## 10. Lizenzcode und Testphase
 
-Oben in der Liste erscheint in den letzten Tagen ein Hinweis, und unter
-**Einstellungen → Testversion** steht immer, bis wann die Testphase läuft.
+Du hast von mir einen **Lizenzcode** per WhatsApp bekommen. Den brauchst du einmal:
 
-**Wenn die Testphase abläuft:**
+1. Code in der Nachricht lang drücken → **Kopieren**
+2. SpätiStock öffnen → **„Einfügen“** → **„Freischalten“**
 
-Die App zeigt dann nur noch „Testphase beendet".
+Unter **Einstellungen → Lizenz** siehst du immer, bis wann die App läuft. In den
+letzten Tagen erscheint oben in der Liste ein Hinweis.
+
+**Wenn die Testphase oder die Lizenz abläuft:**
+
+Die App zeigt dann nur noch „Testphase beendet“ bzw. „Lizenz abgelaufen“ – mit dem
+Feld für einen neuen Code.
 
 - **Deine Daten bleiben erhalten.** Es wird nichts gelöscht.
 - **App bitte NICHT löschen und NICHT neu installieren** — das ist das Einzige,
   was deine Daten wirklich löschen würde.
-- Melde dich einfach bei mir. Wenn ich freischalte, machst du die App auf,
-  schließt sie einmal und machst sie wieder auf — dann ist alles wieder da,
-  genau wie vorher.
+- Melde dich bei mir. Du bekommst einen neuen Code per WhatsApp, fügst ihn ein –
+  und alles ist wieder da, genau wie vorher. Kein Internet nötig.
 
 ---
 

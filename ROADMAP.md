@@ -7,15 +7,15 @@ sobald es mehr als einen Kunden gibt.
 
 ## Wo wir heute stehen
 
-|                  |                                                  |
-| ---------------- | ------------------------------------------------ |
-| Kunden           | 1 (Brudi Späti)                                  |
-| URL              | https://brudispaeti.pages.dev                    |
-| Modell           | Ein eigener Cloudflare-Pages-Deploy pro Kunde    |
-| Zugangskontrolle | **Keine.** Wer den Link hat, kann die App nutzen |
-| Ablaufdatum      | Fest im Build, pro Kunde eigener Build           |
-| Daten            | Nur lokal im Browser des jeweiligen Handys       |
-| Verlängern       | `npm run renew` + Deploy auf das Kundenprojekt   |
+|                  |                                                                       |
+| ---------------- | --------------------------------------------------------------------- |
+| Kunden           | 1 (Brudi Späti)                                                       |
+| URL              | https://brudispaeti.pages.dev                                         |
+| Modell           | Ein eigener Cloudflare-Pages-Deploy pro Kunde                         |
+| Zugangskontrolle | **Lizenzcode** je Kunde (signiert, offline geprüft) – seit 02.10.2026 |
+| Ablaufdatum      | Im Lizenzcode; ein Build für alle Kunden                              |
+| Daten            | Nur lokal im Browser des jeweiligen Handys                            |
+| Verlängern       | `npm run lizenz -- --kunde "…"` → Code per WhatsApp                   |
 
 **Warum das für einen Kunden reicht:** getrennte Deploys heißt getrennte Ablaufdaten.
 Kunde A verlängern betrifft Kunde B nicht.
@@ -169,19 +169,17 @@ Merge, Offline-Queue) — separat entscheiden, nicht mit reinmischen.
 
 ---
 
-## Zwischenlösung, falls Kunde 2 und 3 schnell kommen
+## Lizenzschlüssel — gebaut (02.10.2026)
 
-Wenn es plötzlich schnell gehen muss und Option C noch nicht fertig ist:
-**Lizenzschlüssel** (ca. 1 Tag).
+Die Zwischenlösung ist umgesetzt: Ein Build für alle, jeder Kunde bekommt einen signierten
+Code per WhatsApp (`npm run lizenz -- --kunde "…" --test`), die App prüft ihn offline mit dem
+öffentlichen Schlüssel. Codes enthalten Laden, Enddatum, Paket, kostenlos-Flag und Testphase/Abo.
+Details im [README](README.md#lizenzcodes-laufzeit-und-paket-je-kunde).
 
-- App fragt beim ersten Start nach einem Code
-- Code ist signiert und enthält Kunden-ID + Ablaufdatum
-- Du erzeugst Codes lokal, schickst sie per WhatsApp
-- Funktioniert komplett offline, ein einziger Deploy für alle
-
-Vorteil gegenüber heute: unterschiedliche Ablaufdaten aus **einem** Build, und wer nur
-den Link hat, kommt nicht rein.
-Nachteil: Codes lassen sich weitergeben, und du hast weiterhin keine Übersicht.
+Was damit erledigt ist: Lücke 1 (Link weitergeben bringt nichts mehr ohne Code), der
+monatliche Build-und-Deploy pro Kunde, und eine einfache Übersicht (`npm run lizenz -- --liste`).
+Was bleibt: Codes lassen sich weitergeben (zwei Läden mit einem Code), keine Nutzungsübersicht,
+kein Sync. Dafür bleibt Option C.
 
 ---
 

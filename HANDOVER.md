@@ -2,40 +2,57 @@
 
 Everything you need, in order. Written for the day you hand it over.
 
-**The deal you're offering:** 30 days free trial → then **15 €/month (Basis)**, or
+**The deal you're offering:** 7 days free trial → then **15 €/month (Basis)**, or
 **20 €/month (Premium)** with the analytics.
+
+**Since 02.10.2026 the app runs on license codes.** One build serves every customer; what a
+customer may use (shop name, end date, Basis/Premium, trial or subscription) sits in a signed
+code you generate on your Mac and send by WhatsApp. No more rebuild per customer per month.
 
 ---
 
 ## Before you leave the house (15 minutes)
 
-### Step 1 — Put your phone number in the app
+### Step 1 — Keys, phone number, build
 
-When the app locks, it shows a screen saying "contact ‹name›". Right now that says only
-`Nodirbek`. Put your real number in so he can reach you.
-
-Open Terminal, then:
+**Once, ever:** create the signing key pair.
 
 ```bash
 cd ~/Desktop/apps/refill/spaetistock
-EXPO_PUBLIC_CONTACT="Nodirbek, 0170 1234567" npm run renew
+npm run lizenz:init
 ```
 
-Replace `0170 1234567` with your actual number. Keep the quotes.
+This writes `scripts/keys/lizenz-privat.key` (NOT in git — back it up in your password
+manager; without it you cannot issue codes for the deployed app) and the public key into
+`lib/licensePublicKey.ts` (commit that one).
 
-**What this does:** builds the app fresh, sets the lock date to exactly 30 days from
-today, and puts your number on the lock screen. Takes about a minute.
+**Then build with your phone number** so the lock screen shows how to reach you:
 
-**Run this on the day you hand it over**, not earlier — the 30 days start counting from
-the moment you run this command. Run it the morning of, and he gets the full month.
-
-You'll see this at the end:
-
-```
-verify-build: ok, Testphase endet 2026-10-08.
+```bash
+EXPO_PUBLIC_CONTACT="Nodirbek, 0170 1234567" npm run build:pwa
 ```
 
-That date is when it locks. Write it down.
+Replace `0170 1234567` with your actual number. Keep the quotes. The number stays for every
+later build until you change it. You'll see this at the end:
+
+```
+verify-build: ok, Build vom 2026-10-02T…, Lizenzschlüssel -BZbIhON….
+```
+
+### Step 1b — Issue his code
+
+```bash
+npm run lizenz -- --kunde "Brudi Späti" --test        # 7-day trial, Premium
+```
+
+The script prints the code plus a ready-made WhatsApp message and logs it in
+`scripts/keys/lizenzen.csv`. Send him the message. Later, for a paying month:
+
+```bash
+npm run lizenz -- --kunde "Brudi Späti"               # 30 days, Premium
+npm run lizenz -- --kunde "Brudi Späti" --basis       # 30 days, Basis
+npm run lizenz -- --kunde "Brudi Späti" --tage 90     # 3 months prepaid
+```
 
 ### Step 2 — Put the app on the internet
 
@@ -58,15 +75,19 @@ worked. Two safety locks are built in:
 > with a single real user every visit of yours distorts his numbers. To know the upload
 > worked, trust the automatic check above — it does not count as a visit.
 
+`npm run deploy` uploads the same `dist` to **every** customer project (`spaetistock-app` for
+new customers, `brudispaeti` for him); `DEPLOY_PROJECT=brudispaeti npm run deploy` does one.
+
 **Playground:** new features are tried out on **`spaetistock.pages.dev`** before he gets them:
 
 ```bash
 npm run deploy:playground
 ```
 
-It builds into its own folder (`dist-playground`, never `dist`), runs for 365 days and shows
-up on a phone as **"Späti TEST"**, so it cannot be confused with his app. It has its own
-statistics too.
+It builds into its own folder (`dist-playground`, never `dist`), needs no license code
+(free Premium for a year from the build) and shows up on a phone as **"Späti TEST"**, so it
+cannot be confused with his app. It has its own statistics too. A real code entered there
+still counts — that is how you test the Basis view or the lock screen.
 
 > The Cloudflare project `brudispaeti` is **already created and live** — this is his
 > personal address, separate from any future customer. Each customer gets their own
@@ -99,7 +120,8 @@ phone, before you go — not his address (see above). Right after a customer dep
 
 - [ ] The stock list loads
 - [ ] Bottom tabs work (Bestand / Zählen / Bestellung / Einstellungen)
-- [ ] Einstellungen shows "Testphase bis …" with the right date
+- [ ] Einstellungen → Lizenz shows "Playground · Lizenz bis …"
+- [ ] Paste a real code there (Neuen Code eingeben → Einfügen → Freischalten) and the block updates
 - [ ] The scan button opens the camera (say yes to the camera permission)
 
 If the camera doesn't work, check the link starts with **https://** — cameras are blocked
@@ -118,6 +140,8 @@ Send him the link by WhatsApp. Then, standing next to him:
 2. **iPhone:** tap Share (square with arrow up) → scroll → **"Zum Home-Bildschirm"** → **Hinzufügen**
    **Android:** menu **⋮** top right → **"App installieren"**
 3. The SpätiStock icon is now on his home screen — he opens it from there from now on
+4. The app asks for the license code: he long-presses the code in your WhatsApp message →
+   Kopieren, then taps **Einfügen** → **Freischalten**. Done, once.
 
 > **There is no automatic install button on iPhone** — Apple doesn't allow it, and on
 > Android Chrome only shows one sometimes. The app now displays a hint with the right
@@ -127,15 +151,11 @@ Send him the link by WhatsApp. Then, standing next to him:
 browser. In the browser the phone can throw his data away after a while. As an installed
 app it's safe.
 
-### Step 4b — Say that the link is personal
+### Step 4b — Say that the code is personal
 
-There is **no login and no password**. Anyone he forwards the link to can use the app for
-free until the same expiry date. Their data would be separate (no privacy problem), but
-you'd earn nothing.
-
-Say one sentence: _"Der Link ist für dich persönlich, bitte nicht weitergeben."_
-
-See [ROADMAP.md](ROADMAP.md) for how to fix this properly once there's a second customer.
+There is no login, but without a code the app does nothing. A code he forwards would unlock
+another phone with his shop name on it until the same date. Say one sentence:
+_"Der Code ist für deinen Laden, bitte nicht weitergeben."_
 
 ### Step 5 — Set it up with him (20 minutes)
 
@@ -159,7 +179,7 @@ Hand him the printed **ANLEITUNG.md** (the German one-pager) to keep by the till
 
 Say it plainly, before you leave:
 
-> "Du hast jetzt 30 Tage kostenlos, bis zum **8.10.** Danach kostet es **15 € im Monat**.
+> "Du hast jetzt 7 Tage kostenlos, bis zum **9.10.** Danach kostet es **15 € im Monat**.
 > Mit der Auswertung — die App sagt dir, was in den nächsten Tagen leer wird — sind es
 > **20 €**. Wenn du weitermachen willst, sag mir Bescheid und ich schalte es weiter frei.
 > Wenn nicht, passiert nichts Schlimmes — die App macht einfach zu, deine Daten bleiben drin."
@@ -187,35 +207,31 @@ When he pays:
 
 ```bash
 cd ~/Desktop/apps/refill/spaetistock
-npm run renew
-npm run deploy
+npm run lizenz -- --kunde "Brudi Späti"
 ```
 
-Two commands. `npm run renew` always sets the lock 30 days from **today**, so you never
-calculate a date. Same project name = same link = his app just updates itself.
+One command, no build, no deploy. Send him the printed WhatsApp message. He pastes the new
+code under **Einstellungen → Lizenz → Neuen Code eingeben** (or on the lock screen if it
+already locked) — it unlocks on the spot, no internet needed.
 
-Then message him:
+**If he doesn't pay:** do nothing. It locks itself on the last day. You never have to
+"switch it off" — that's automatic.
 
-> "Ist verlängert. Mach die App einmal auf, schließ sie, und mach sie nochmal auf."
-
-**Why twice:** the phone only notices the new version when the app is opened while online,
-and sometimes needs a second open to actually switch over. I tested this — it can take up
-to three opens. If he's impatient, tell him to wait a minute and open it again.
-
-**If he doesn't pay:** do nothing. It locks itself on day 30. You never have to "switch it
-off" — that's automatic.
+**When you ship new features:** `npm run build:pwa` then `npm run deploy`. His phone picks the
+new build up over the service worker: open the app **with internet**, close, reopen — up to
+three times. His code keeps working across builds.
 
 ---
 
 ## What happens when it locks
 
-He sees a screen: **"Testphase beendet"** with your phone number, and a button
-**"Komplette Sicherung exportieren (JSON)"**.
+He sees a screen: **"Testphase beendet"** (or "Lizenz abgelaufen") with your phone number,
+the field for a new code, and a button **"Komplette Sicherung exportieren (JSON)"**.
 
 - **His data is NOT deleted.** Everything stays on his phone.
 - He should **not** delete or reinstall the app — that IS the only thing that would lose
   his data.
-- When you renew, everything comes back exactly as it was.
+- When he pastes a new code, everything comes back exactly as it was.
 
 Tell him this in advance so the lock screen doesn't panic him.
 
@@ -223,14 +239,16 @@ Tell him this in advance so the lock screen doesn't panic him.
 
 ## If something goes wrong
 
-| Problem                            | What to do                                                                                                                        |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Camera / scanner doesn't work      | Link must be **https**. In the browser: allow camera for this page. On iPhone: Einstellungen → Safari → Kamera → Erlauben         |
-| He renewed but it's still locked   | He must open the app **with internet**, then close and reopen. Up to 3 times.                                                     |
-| App looks broken / white screen    | Close the app fully (swipe away) and reopen                                                                                       |
-| He lost his phone                  | Data is gone unless he exported a backup. Tell him to hit the export button in Import & Export once a week and mail it to himself |
-| He wants it on a second phone      | Not possible right now — data lives on one phone only. This needs a server, tell me if he asks                                    |
-| You typed the wrong contact number | Just run the `EXPO_PUBLIC_CONTACT=...` command again and redeploy                                                                 |
+| Problem                                   | What to do                                                                                                                        |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Camera / scanner doesn't work             | Link must be **https**. In the browser: allow camera for this page. On iPhone: Einstellungen → Safari → Kamera → Erlauben         |
+| Code says "ungültig"                      | He copied only part of it. Long-press the code in WhatsApp → Kopieren → Einfügen again. Whole message is fine too.                |
+| New build but he still sees the old one   | He must open the app **with internet**, then close and reopen. Up to 3 times.                                                     |
+| App looks broken / white screen           | Close the app fully (swipe away) and reopen                                                                                       |
+| He lost his phone                         | Data is gone unless he exported a backup. Tell him to hit the export button in Import & Export once a week and mail it to himself |
+| He wants it on a second phone             | Not possible right now — data lives on one phone only. This needs a server, tell me if he asks                                    |
+| You typed the wrong contact number        | Run `EXPO_PUBLIC_CONTACT=... npm run build:pwa` again and redeploy                                                                |
+| You lost `scripts/keys/lizenz-privat.key` | Restore it from your backup. No backup: `npm run lizenz:init --force` + rebuild + redeploy, and every customer needs a new code   |
 
 ---
 
@@ -240,9 +258,9 @@ Tell him this in advance so the lock screen doesn't panic him.
   phone's browser storage.
 - **It is not a till.** Sales are not tracked automatically. He books stock changes
   himself (or counts). If he expects an automatic cash register, this is not that.
-- **If he wipes his browser data, the trial resets** and he'd get it free again. He'd also
-  lose all his stock data doing it, which is why it doesn't really happen. If you ever
-  sell this for real money to strangers, you need a server check instead.
+- **Codes can be forwarded.** A code unlocks any phone until its date, with his shop name
+  on it. Two shops sharing one code is the remaining loophole; a server check (ROADMAP,
+  Option C) is the fix if that ever happens.
 - **Backups are manual.** Nothing is saved to the cloud. The export button is the only
   backup.
 
@@ -254,31 +272,26 @@ Tell him this in advance so the lock screen doesn't panic him.
 # folder
 cd ~/Desktop/apps/refill/spaetistock
 
-# renew for 30 days from today (+ set your number)
-EXPO_PUBLIC_CONTACT="Nodirbek, 0170 1234567" npm run renew
+# once: signing keys (back up scripts/keys/lizenz-privat.key!)
+npm run lizenz:init
 
-# renew only — keeps the number AND the package from last time
-npm run renew
+# codes — printed with a ready WhatsApp message, logged in scripts/keys/lizenzen.csv
+npm run lizenz -- --kunde "Späti Kreuzberg" --test          # 7-day trial, Premium
+npm run lizenz -- --kunde "Späti Kreuzberg"                 # 30 days, Premium
+npm run lizenz -- --kunde "Späti Kreuzberg" --basis         # 30 days, Basis
+npm run lizenz -- --kunde "Späti Kreuzberg" --tage 90       # 3 months
+npm run lizenz -- --kunde "Nachbar" --bis 2027-12-31 --kostenlos
+npm run lizenz -- --liste                                   # who has what, until when
+npm run lizenz -- --pruefen <code>                          # read a code
 
-# switch him to Premium (stays Premium for every renewal after that)
-EXPO_PUBLIC_PREMIUM=1 npm run renew
+# build (+ set your number, stays) and put it online — same dist for every customer
+EXPO_PUBLIC_CONTACT="Nodirbek, 0170 1234567" npm run build:pwa
+npm run deploy                                              # all customer projects
+DEPLOY_PROJECT=brudispaeti npm run deploy                   # one project
 
-# back to Basis (also stays)
-EXPO_PUBLIC_PREMIUM=0 npm run renew
-
-# free customer (neighbour, pilot): hides all prices in his app, shows "kostenlos" (stays)
-EXPO_PUBLIC_FREE=1 npm run renew
-
-# put it online for him, checked (same command every time, only from branch main)
-# — prints BASIS or PREMIUM first, so you see which package he is about to get
-npm run deploy
-
-# try new features on the playground spaetistock.pages.dev
+# try new features on the playground spaetistock.pages.dev (no code needed there)
 npm run deploy:playground
 
-# fallback if the script is broken — only his app, branch fixed
+# fallback if the script is broken — one project, branch fixed
 npx wrangler pages deploy dist --project-name brudispaeti --branch main
-
-# different trial length, just this once
-EXPO_PUBLIC_TRIAL_DAYS=14 npm run renew
 ```

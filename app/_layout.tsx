@@ -27,7 +27,7 @@ import { registerServiceWorker } from '@/lib/registerServiceWorker';
 import { InstallPrompt } from '@/components/InstallPrompt';
 import { GlowBackground } from '@/components/spaeti/GlowBackground';
 import { HeaderBackButton } from '@/components/spaeti/HeaderBackButton';
-import { TrialGate } from '@/components/spaeti/TrialGate';
+import { LicenseGate } from '@/components/spaeti/LicenseGate';
 
 // Im Web legen die Tabs inaktive Screens sonst nur per z-index nach hinten.
 // Mit durchsichtigen Glas-Hintergründen schienen sie dann alle durcheinander;
@@ -89,10 +89,10 @@ export default function RootLayout() {
       <GlowBackground />
       <HeroUINativeProvider>
         <ThemeProvider value={navigationThemes[base]}>
-          <TrialGate>
+          <LicenseGate>
             <RootNavigator />
             <InstallPrompt />
-          </TrialGate>
+          </LicenseGate>
         </ThemeProvider>
       </HeroUINativeProvider>
     </GestureHandlerRootView>

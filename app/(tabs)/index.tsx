@@ -9,7 +9,8 @@ import { EmptyState } from '@/components/spaeti/EmptyState';
 import { ProductRow } from '@/components/spaeti/ProductRow';
 import { StatTile } from '@/components/spaeti/StatTile';
 import { InfoBanner } from '@/components/spaeti/ConfirmDialog';
-import { trialWarning } from '@/lib/trial';
+import { useLicenseStore } from '@/lib/license';
+import { licenseWarning } from '@/lib/licenseKey';
 import { formatEuro } from '@/lib/format';
 import { useInventoryStore } from '@/lib/store';
 import { type Category, CATEGORIES, type Product, stockLevel } from '@/lib/types';
@@ -71,7 +72,8 @@ export default function BestandScreen() {
     });
   }, [products, category, onlyLow, query, sort]);
 
-  const trialNote = trialWarning();
+  const license = useLicenseStore((state) => state.license);
+  const trialNote = license ? licenseWarning(license) : null;
   const openAnalytics = () => router.push('/auswertung');
 
   const header = (

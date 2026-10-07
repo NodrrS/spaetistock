@@ -5,8 +5,8 @@ import {
   Database,
   FileUp,
   History,
-  Hourglass,
   Info,
+  KeyRound,
   RotateCcw,
   Tags,
 } from 'lucide-react-native';
@@ -22,12 +22,14 @@ import {
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { AppearanceSection } from '@/components/spaeti/AppearanceSection';
 import { ConfirmDialog } from '@/components/spaeti/ConfirmDialog';
+import { LicenseEntry } from '@/components/spaeti/LicenseEntry';
 import { StatTile } from '@/components/spaeti/StatTile';
 import { formatEuro } from '@/lib/format';
 import { useInventoryStore } from '@/lib/store';
-import { CONTACT, trialDaysLeft, trialEnd } from '@/lib/trial';
-import { PLAYGROUND } from '@/lib/trialConfig';
-import { PLAN_LABEL, PLAN_PRICE_LABEL } from '@/lib/plan';
+import { PLAYGROUND } from '@/lib/buildConfig';
+import { CONTACT, useLicenseStore } from '@/lib/license';
+import { kindLabel, licenseDaysLeft, licenseEnd } from '@/lib/licenseKey';
+import { usePlan } from '@/lib/plan';
 import { stockLevel } from '@/lib/types';
 
 export default function EinstellungenScreen() {
@@ -41,8 +43,11 @@ export default function EinstellungenScreen() {
   const seedDemoData = useInventoryStore((state) => state.seedDemoData);
   const seedDemoHistory = useInventoryStore((state) => state.seedDemoHistory);
   const resetAll = useInventoryStore((state) => state.resetAll);
+  const license = useLicenseStore((state) => state.license);
+  const plan = usePlan();
 
   const [resetOpen, setResetOpen] = useState(false);
+  const [licenseEntryOpen, setLicenseEntryOpen] = useState(false);
   const [muted, dangerForeground] = useThemeColor(['muted', 'danger-foreground']);
 
   const purchaseValue = products.reduce(
@@ -53,10 +58,12 @@ export default function EinstellungenScreen() {
   const depositValue = products.reduce((sum, product) => sum + product.stock * product.deposit, 0);
   const lowCount = products.filter((product) => stockLevel(product) !== 'ok').length;
   const openOrders = orders.filter((order) => order.status === 'offen').length;
-  const daysLeft = trialDaysLeft();
-  const trialText = `Testphase bis ${trialEnd().toLocaleDateString('de-DE')} · ${
-    daysLeft === 0 ? 'letzter Tag' : daysLeft === 1 ? 'noch 1 Tag' : `noch ${daysLeft} Tage`
-  }`;
+  const daysLeft = license ? licenseDaysLeft(license) : 0;
+  const licenseText = license
+    ? `${license.kunde} · ${kindLabel(license)} bis ${licenseEnd(license).toLocaleDateString(
+        'de-DE',
+      )} · ${daysLeft === 0 ? 'letzter Tag' : daysLeft === 1 ? 'noch 1 Tag' : `noch ${daysLeft} Tage`}`
+    : 'Kein Lizenzcode hinterlegt.';
 
   return (
     <KeyboardAvoidingView
@@ -182,16 +189,26 @@ export default function EinstellungenScreen() {
           </Button>
         </View>
 
-        <View className="bg-surface border-border gap-2 rounded-2xl border p-4">
+        <View className="bg-surface border-border gap-3 rounded-2xl border p-4">
           <View className="flex-row items-center gap-2">
-            <Hourglass color={muted} size={18} />
-            <Typography type="h5">Testversion</Typography>
+            <KeyRound color={muted} size={18} />
+            <Typography type="h5">Lizenz</Typography>
           </View>
-          <Typography type="body-sm">{trialText}</Typography>
-          <Typography type="body-sm">{`Paket: ${PLAN_LABEL} (${PLAN_PRICE_LABEL})`}</Typography>
-          <Typography type="body-xs" className="text-muted">
-            {`Danach ist die App gesperrt. Deine Daten bleiben erhalten und lassen sich exportieren. Verlängerung: ${CONTACT}.`}
-          </Typography>
+          <View className="gap-1">
+            <Typography type="body-sm">{licenseText}</Typography>
+            <Typography type="body-sm">{`Paket: ${plan.label} (${plan.priceLabel})`}</Typography>
+            <Typography type="body-xs" className="text-muted">
+              {`Danach ist die App gesperrt. Deine Daten bleiben erhalten und lassen sich exportieren. Einen neuen Code bekommst du von ${CONTACT}.`}
+            </Typography>
+          </View>
+          {licenseEntryOpen ? (
+            <LicenseEntry onApplied={() => setLicenseEntryOpen(false)} />
+          ) : (
+            <Button variant="secondary" onPress={() => setLicenseEntryOpen(true)}>
+              <KeyRound color={muted} size={18} />
+              <Button.Label>Neuen Code eingeben</Button.Label>
+            </Button>
+          )}
         </View>
 
         <View className="bg-accent-soft flex-row gap-3 rounded-2xl p-4">

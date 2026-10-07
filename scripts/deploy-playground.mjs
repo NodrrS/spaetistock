@@ -5,19 +5,19 @@
  * Getrennt vom Kunden in allem, was schiefgehen kann:
  * - eigenes Build-Verzeichnis: dist/ ist immer der Kunden-Build und wird nie angefasst,
  *   ein falscher Upload kann also keine Playground-Version zum Kunden bringen;
- * - eigene Testphase (365 Tage), damit der Playground beim Entwickeln nicht sperrt;
+ * - läuft ohne Lizenzcode (kostenloses Premium, ein Jahr ab Build), damit der Playground
+ *   beim Entwickeln und bei Demos nicht sperrt – ein eingegebener Code gilt trotzdem,
+ *   so lassen sich Basis-Ansicht und Sperrbildschirm mit echten Codes testen;
  * - eigener Name auf dem Handy ("Späti TEST"), nicht mit der Kunden-App zu verwechseln;
  * - eigene Adresse, also eigener Speicher und eigene Web-Analytics-Statistik.
  *
- * lib/trialConfig.ts wird für den Build umgeschrieben und danach immer wiederhergestellt.
+ * lib/buildConfig.ts wird für den Build umgeschrieben und danach immer wiederhergestellt.
  *
- *   npm run deploy:playground                                     # 365 Tage
- *   EXPO_PUBLIC_TRIAL_ENDS_AT=2026-01-01 npm run deploy:playground # Sperrbildschirm testen
- *   EXPO_PUBLIC_PREMIUM=0 npm run deploy:playground               # Ansicht eines Basis-Kunden
- *   PLAYGROUND_BUILD_ONLY=1 npm run deploy:playground             # nur bauen
+ *   npm run deploy:playground                          # bauen und hochladen
+ *   PLAYGROUND_BUILD_ONLY=1 npm run deploy:playground  # nur bauen
  */
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
@@ -45,8 +45,8 @@ if (CUSTOMER_PROJECTS.includes(PROJECT)) {
 const run = (cmd, args, env = {}) =>
   execFileSync(cmd, args, { stdio: 'inherit', env: { ...process.env, ...env } });
 
-const trialConfigUrl = new URL('../lib/trialConfig.ts', import.meta.url);
-const originalTrialConfig = readFileSync(trialConfigUrl, 'utf8');
+const buildConfigUrl = new URL('../lib/buildConfig.ts', import.meta.url);
+const originalBuildConfig = readFileSync(buildConfigUrl, 'utf8');
 
 /**
  * Prüft, ob die feste Adresse wirklich den eben gebauten Stand ausliefert. Ein Deploy
@@ -69,19 +69,10 @@ async function verifyLive(url, localHtml) {
 }
 
 try {
-  const trialEnv = process.env.EXPO_PUBLIC_TRIAL_ENDS_AT
-    ? {}
-    : { EXPO_PUBLIC_TRIAL_DAYS: process.env.EXPO_PUBLIC_TRIAL_DAYS ?? '365' };
-  run('node', ['scripts/set-trial.mjs'], {
-    ...trialEnv,
+  run('node', ['scripts/set-build.mjs'], {
     EXPO_PUBLIC_CONTACT: 'Playground',
     EXPO_PUBLIC_PLAYGROUND: '1',
-    // Standard Premium, damit du die Auswertung siehst; =0 zeigt, was ein Basis-Kunde sieht.
-    EXPO_PUBLIC_PREMIUM: process.env.EXPO_PUBLIC_PREMIUM ?? '1',
-    // Ausdrücklich setzen: Kontakt und Paket bleiben sonst vom letzten Kunden-Build hängen.
-    EXPO_PUBLIC_FREE: process.env.EXPO_PUBLIC_FREE ?? '0',
   });
-  const expected = /TRIAL_ENDS_AT = '([\d-]+)'/.exec(readFileSync(trialConfigUrl, 'utf8'))?.[1];
 
   run('npx', ['expo', 'export', '-p', 'web', '--output-dir', OUT]);
 
@@ -114,12 +105,8 @@ try {
     `deploy-playground: Service Worker mit ${count} Dateien (${(size / 1e6).toFixed(2)} MB).`,
   );
 
-  const bundleDir = join(OUT, '_expo/static/js/web');
-  const hit = readdirSync(bundleDir)
-    .filter((name) => name.endsWith('.js'))
-    .some((name) => readFileSync(join(bundleDir, name), 'utf8').includes(`'${expected}'`));
-  if (!hit) throw new Error(`Enddatum ${expected} steckt nicht im Playground-Bundle.`);
-  console.log(`deploy-playground: ok, Testphase des Playgrounds endet ${expected}.`);
+  // Dieselbe Prüfung wie beim Kunden-Build, nur auf dist-playground/.
+  run('node', ['scripts/verify-build.mjs'], { VERIFY_DIR: OUT });
 
   if (process.env.PLAYGROUND_BUILD_ONLY) {
     console.log(`deploy-playground: nur gebaut (${OUT}/), nichts hochgeladen.`);
@@ -138,6 +125,6 @@ try {
     await verifyLive(`https://${PROJECT}.pages.dev/`, readFileSync(htmlPath, 'utf8'));
   }
 } finally {
-  writeFileSync(trialConfigUrl, originalTrialConfig);
-  console.log('deploy-playground: lib/trialConfig.ts wiederhergestellt (Kunden-Einstellung).');
+  writeFileSync(buildConfigUrl, originalBuildConfig);
+  console.log('deploy-playground: lib/buildConfig.ts wiederhergestellt (Kunden-Einstellung).');
 }
