@@ -74,6 +74,7 @@ try {
   });
 
   run('npx', ['expo', 'export', '-p', 'web', '--output-dir', OUT]);
+  run('node', ['scripts/fix-asset-paths.mjs', OUT]);
 
   // Auf dem Handy von der Kunden-App unterscheidbar machen: Name unter dem Icon
   // (Android: manifest.json, iOS: apple-mobile-web-app-title) und Browser-Tab.

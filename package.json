@@ -7,7 +7,7 @@
     "ios": "expo run:ios",
     "expo-check": "expo install --check --npm",
     "export:web": "node scripts/set-build.mjs && expo export -p web",
-    "build:pwa": "node scripts/set-build.mjs && expo export -p web && workbox generateSW workbox-config.js && node scripts/verify-build.mjs",
+    "build:pwa": "node scripts/set-build.mjs && expo export -p web && node scripts/fix-asset-paths.mjs dist && workbox generateSW workbox-config.js && node scripts/verify-build.mjs",
     "lint": "oxlint --type-aware --type-check",
     "lint:css": "node scripts/lint-css.mjs",
     "test": "TZ=Europe/Berlin tsx lib/daily.test.ts && TZ=Europe/Berlin tsx lib/cloud/sync.test.ts && TZ=Europe/Berlin tsx lib/cloud/units.test.ts",

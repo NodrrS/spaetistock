@@ -56,6 +56,15 @@ if (!hasBuild || !hasProject) {
   process.exit(1);
 }
 
+// Cloudflare Pages lädt Ordner namens node_modules nicht hoch (siehe fix-asset-paths.mjs).
+if (sources.some((source) => source.includes('/assets/node_modules/'))) {
+  console.error(
+    'verify-build: Das Bundle verweist auf /assets/node_modules/ – die Schriften kämen nicht an. ' +
+      `node scripts/fix-asset-paths.mjs ${outDir} fehlt im Build.`,
+  );
+  process.exit(1);
+}
+
 console.log(
   `verify-build: ok, Build vom ${builtAt}, ${supabaseUrl}${playground ? ' (PLAYGROUND)' : ''}.`,
 );
