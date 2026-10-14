@@ -1,9 +1,9 @@
 /**
  * Kunden-Deploy: lädt den fertigen Build aus dist/ auf die Kundenprojekte.
  *
- * Seit den Lizenzcodes ist ein Build für alle Kunden derselbe: Laufzeit und Paket stecken
- * im Code, den jeder Kunde in seiner App eingibt. Deshalb kann derselbe dist/ auf mehrere
- * Cloudflare-Pages-Projekte gehen. Brudi Späti (brudispaeti) ist ausgenommen, siehe TARGETS.
+ * Seit den Konten ist ein Build für alle Kunden derselbe: Laden, Team und Paket liegen in
+ * Supabase. Deshalb kann derselbe dist/ auf mehrere Cloudflare-Pages-Projekte gehen.
+ * Brudi Späti (brudispaeti) ist bis zur Umstellung vor Ort ausgenommen, siehe TARGETS.
  *
  * Zwei Sperren gegen die Fehler, die hier wirklich passieren können:
  * - nur vom Git-Branch main: Neue Funktionen entstehen auf anderen Branches und gehen
@@ -25,9 +25,9 @@ import { readFileSync } from 'node:fs';
 /**
  * Beim ersten Deploy auf ein neues Projekt fragt wrangler, ob es angelegt werden soll.
  *
- * brudispaeti steht bewusst NICHT hier: Brudi Späti ist kostenlos ohne Testphase und hat
- * keinen Lizenzcode. Ein Lizenzcode-Build würde die Brüder auf „Lizenzcode eingeben“
- * sperren. Bis zur Konten-Version wird Brudi nur vom Git-Branch brudi-kostenlos deployt
+ * brudispaeti steht bewusst NICHT hier: Ein Konten-Build zeigt den Brüdern beim nächsten
+ * Öffnen „Willkommen – Konto anlegen“. Das passiert nur vor Ort, mit Datenübernahme. Bis
+ * dahin wird Brudi nur vom Git-Branch brudi-kostenlos deployt
  * (Worktree ../spaetistock-brudi, dort EXPO_PUBLIC_TRIAL_ENDS_AT=2027-12-31 npm run build:pwa,
  * dann npx wrangler pages deploy dist --project-name brudispaeti --branch main).
  */
@@ -62,8 +62,8 @@ try {
     );
   }
 
-  // Dieselbe Prüfung wie nach dem Build: stammt dist/ wirklich aus diesem Build und enthält
-  // es den Lizenzschlüssel? Fängt einen veralteten oder fremden Build ab.
+  // Dieselbe Prüfung wie nach dem Build: stammt dist/ wirklich aus diesem Build und zeigt es
+  // auf das Supabase-Projekt? Fängt einen veralteten oder fremden Build ab.
   run('node', ['scripts/verify-build.mjs']);
 
   const bundle = /entry-[a-f0-9]+\.js/.exec(readFileSync('dist/index.html', 'utf8'))?.[0];
@@ -96,9 +96,7 @@ try {
       `deploy: ${role} live unter https://${project}.pages.dev – Prüfung ok (${bundle}).`,
     );
   }
-  console.log(
-    '\ndeploy: fertig. Jede Installation braucht einen Lizenzcode: npm run lizenz -- --kunde "…"',
-  );
+  console.log('\ndeploy: fertig.');
 } catch (error) {
   console.error(`\ndeploy: ${error instanceof Error ? error.message : String(error)}`);
   process.exit(1);
