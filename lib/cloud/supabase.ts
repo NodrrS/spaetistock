@@ -20,7 +20,12 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
 /** Fehlertext aus einer Datenbankfunktion (raise exception 'team_full') oder vom Netz. */
 export function errorCode(error: unknown): string {
   if (error instanceof Error) return error.message.trim();
-  if (error && typeof error === 'object' && 'message' in error && typeof error.message === 'string') {
+  if (
+    error &&
+    typeof error === 'object' &&
+    'message' in error &&
+    typeof error.message === 'string'
+  ) {
     return error.message.trim();
   }
   return String(error);

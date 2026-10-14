@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button, Typography } from 'heroui-native';
 import { InfoBanner } from '@/components/spaeti/ConfirmDialog';
+import { APP_NAME } from '@/lib/brand';
 import { type LegacyData, readLegacyData } from '@/lib/cloud/legacy';
 import { exportFileName } from '@/lib/dataExchange';
 import { saveTextFile } from '@/lib/fileTransfer';
@@ -34,7 +35,13 @@ export function legacySummary(legacy: LegacyData): string {
  * Hinweis auf Daten aus der Zeit vor den Konten, mit Knopf zum Sichern als Datei.
  * 'member': Die Daten kommen NICHT in den Laden, bleiben aber auf dem Gerät.
  */
-export function LegacyDataCard({ legacy, variant }: { legacy: LegacyData; variant: 'welcome' | 'member' }) {
+export function LegacyDataCard({
+  legacy,
+  variant,
+}: {
+  legacy: LegacyData;
+  variant: 'welcome' | 'member';
+}) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ text: string; tone: 'success' | 'warning' } | null>(null);
 
@@ -42,7 +49,7 @@ export function LegacyDataCard({ legacy, variant }: { legacy: LegacyData; varian
     setBusy(true);
     setNote(null);
     try {
-      const fileName = exportFileName(legacy.storeName || 'SpätiStock', 'sicherung');
+      const fileName = exportFileName(legacy.storeName || APP_NAME, 'sicherung');
       await saveTextFile(fileName, legacy.json, 'application/json');
       hapticSuccess();
       setNote({ text: `${fileName} wurde erstellt.`, tone: 'success' });

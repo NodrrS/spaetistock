@@ -95,7 +95,10 @@ export function describeActivity(activity: Activity): ActivityText {
       };
     }
     case 'order.create':
-      return { actor, text: `hat bei ${str(s.supplier)} bestellt (${positions(num(s.positions))})` };
+      return {
+        actor,
+        text: `hat bei ${str(s.supplier)} bestellt (${positions(num(s.positions))})`,
+      };
     case 'order.receive':
       return { actor, text: `hat die Lieferung von ${str(s.supplier)} gebucht` };
     case 'order.delete':
@@ -113,9 +116,15 @@ export function describeActivity(activity: Activity): ActivityText {
     case 'note.delete':
       return { actor, text: `hat die Notiz ${noteLabel(s)} gelöscht` };
     case 'price.upsert':
-      return { actor, text: `hat den Preis für ${str(s.productName)} bei ${str(s.supplier)} eingetragen` };
+      return {
+        actor,
+        text: `hat den Preis für ${str(s.productName)} bei ${str(s.supplier)} eingetragen`,
+      };
     case 'price.delete':
-      return { actor, text: `hat das Angebot für ${str(s.productName)} bei ${str(s.supplier)} gelöscht` };
+      return {
+        actor,
+        text: `hat das Angebot für ${str(s.productName)} bei ${str(s.supplier)} gelöscht`,
+      };
     case 'shop.rename':
       return { actor, text: `hat den Laden in „${str(s.name)}“ umbenannt` };
     case 'shop.created':

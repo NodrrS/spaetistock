@@ -63,7 +63,10 @@ export function CreateShopScreen() {
         await keepSafetyCopy(legacy.json);
         await callRpc('import_backup', {
           p_shop: shopId,
-          p_backup: { ...legacy.backup, settings: { ...legacy.backup.settings, storeName: name.trim() } },
+          p_backup: {
+            ...legacy.backup,
+            settings: { ...legacy.backup.settings, storeName: name.trim() },
+          },
         });
         const snapshot = await callRpc<Snapshot>('shop_snapshot', { p_shop: shopId });
         const checked = verify(legacy, snapshot);

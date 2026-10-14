@@ -1,7 +1,7 @@
 {
-  "name": "SpätiStock",
-  "short_name": "SpätiStock",
-  "description": "Bestand, Inventur und Nachbestellung für den Späti – offline auf dem Handy.",
+  "name": "SpätiHelp",
+  "short_name": "SpätiHelp",
+  "description": "Bestand, Bestellungen und Team für den Späti – auf jedem Handy aktuell, auch offline.",
   "lang": "de",
   "start_url": "/",
   "scope": "/",

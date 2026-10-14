@@ -338,7 +338,10 @@ function upsertById<T extends { id: string }>(list: T[], items: T[] | undefined,
 }
 
 /** Übernimmt die geänderten Zeilen einer Protokollzeile in den Serverstand. */
-export function applyActivityData(data: ShopData, change: ActivityData | null | undefined): ShopData {
+export function applyActivityData(
+  data: ShopData,
+  change: ActivityData | null | undefined,
+): ShopData {
   if (!change) return data;
   let next = data;
   const { upsert, remove } = change;
@@ -436,10 +439,7 @@ export function enqueue(outbox: Op[], op: Op): Op[] {
       return [...head, { ...last, patch: { ...last.patch, ...op.patch }, clientAt: op.clientAt }];
     }
     if (op.kind === 'note.update' && last.kind === 'note.create' && last.note.id === op.id) {
-      return [
-        ...head,
-        { ...last, note: { ...last.note, ...op.patch, updatedAt: op.clientAt } },
-      ];
+      return [...head, { ...last, note: { ...last.note, ...op.patch, updatedAt: op.clientAt } }];
     }
     if (op.kind === 'product.update' && last.kind === 'product.update' && last.id === op.id) {
       return [...head, { ...last, patch: { ...last.patch, ...op.patch }, clientAt: op.clientAt }];

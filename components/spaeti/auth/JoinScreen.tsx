@@ -4,6 +4,7 @@ import { Button, Input, Label, TextField, Typography, useThemeColor } from 'hero
 import { Platform, View } from 'react-native';
 import { CodeScanner } from '@/components/spaeti/CodeScanner';
 import { InfoBanner } from '@/components/spaeti/ConfirmDialog';
+import { APP_NAME } from '@/lib/brand';
 import { messageFor } from '@/lib/cloud/errors';
 import { formatInviteCode, parseInviteCode } from '@/lib/cloud/invite';
 import { useSession } from '@/lib/cloud/session';
@@ -105,7 +106,7 @@ export function JoinScreen({
       <AuthShell
         icon={<Share color={accent} size={28} />}
         title="Erst die App installieren"
-        description="Auf dem iPhone muss SpätiStock vom Home-Bildschirm aus laufen – sonst ist die Anmeldung beim nächsten Öffnen weg."
+        description={`Auf dem iPhone muss ${APP_NAME} vom Home-Bildschirm aus laufen – sonst ist die Anmeldung beim nächsten Öffnen weg.`}
         onBack={onBack}
       >
         <AuthCard>
@@ -114,7 +115,7 @@ export function JoinScreen({
             2. „Zum Home-Bildschirm“ wählen, dann „Hinzufügen“.
           </Typography>
           <Typography type="body-sm">
-            3. SpätiStock über das neue Symbol öffnen und „Ich arbeite hier mit“ wählen.
+            {`3. ${APP_NAME} über das neue Symbol öffnen und „Ich arbeite hier mit“ wählen.`}
           </Typography>
         </AuthCard>
         {initialCode ? (

@@ -10,7 +10,9 @@ import { useSession } from '@/lib/cloud/session';
 import { markSeen } from '@/lib/cloud/sync';
 import { useInventoryStore } from '@/lib/store';
 
-type Row = { kind: 'day'; key: string; label: string } | { kind: 'entry'; key: string; activity: Activity; unread: boolean };
+type Row =
+  | { kind: 'day'; key: string; label: string }
+  | { kind: 'entry'; key: string; activity: Activity; unread: boolean };
 
 function dayLabel(iso: string): string {
   const date = new Date(iso);

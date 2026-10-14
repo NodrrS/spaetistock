@@ -156,11 +156,11 @@ max_indexes = 5
 enabled = true
 # The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
 # in emails.
-site_url = "https://spaetistock.pages.dev"
+site_url = "https://app.spaeti.help"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-additional_redirect_urls = ["https://spaetistock-app.pages.dev", "https://brudispaeti.pages.dev", "http://localhost:8081", "http://localhost:8090"]
+additional_redirect_urls = ["https://spaetistock.pages.dev", "https://spaetistock-app.pages.dev", "https://brudispaeti.pages.dev", "http://localhost:8081", "http://localhost:8090"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # JWT issuer URL. If not set, defaults to auth.external_url.
@@ -214,7 +214,7 @@ web3 = 30
 # Cloudflare Turnstile gegen Bot-Registrierungen (Anmelden, Registrieren, Beitreten, Passwort
 # vergessen). Das Secret steht NIE hier, sondern kommt aus der Umgebung:
 #   lokal:  npm run db:start  (setzt den offiziellen Turnstile-Testschlüssel, lässt immer durch)
-#   Cloud:  npm run db:push-config  (liest das echte Secret aus ~/.spaetistock-turnstile-secret)
+#   Cloud:  npm run db:push-config  (liest das echte Secret aus ~/.spaetihelp-turnstile-secret)
 # Achtung: `supabase config push` ohne diese Variable würde die Prüfung im Cloud-Projekt kaputt machen.
 [auth.captcha]
 enabled = true
@@ -259,11 +259,11 @@ otp_expiry = 3600
 # Codes statt Links in den Mails: Ein Link öffnet auf dem iPhone Safari statt der
 # installierten App. Die App fragt den Code ab (OwnerAuthScreen).
 [auth.email.template.confirmation]
-subject = "Dein Code für SpätiStock"
+subject = "Dein Code für SpätiHelp"
 content_path = "./supabase/templates/bestaetigung.html"
 
 [auth.email.template.recovery]
-subject = "Passwort zurücksetzen – dein Code für SpätiStock"
+subject = "Passwort zurücksetzen – dein Code für SpätiHelp"
 content_path = "./supabase/templates/passwort.html"
 
 # Uncomment to customize notification email template

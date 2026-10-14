@@ -12,6 +12,7 @@ import {
 } from 'heroui-native';
 import { FlatList, Platform, View } from 'react-native';
 import { BarcodeView } from '@/components/spaeti/BarcodeView';
+import { APP_NAME } from '@/lib/brand';
 import { InfoBanner } from '@/components/spaeti/ConfirmDialog';
 import { EmptyState } from '@/components/spaeti/EmptyState';
 import { QuantityStepper } from '@/components/spaeti/QuantityStepper';
@@ -172,7 +173,7 @@ export default function EtikettenScreen() {
     });
 
     return buildLabelSheetHtml(items, layout, {
-      storeName: 'SpätiStock',
+      storeName: APP_NAME,
       showPrice,
       showSupplier,
       showCutLines,

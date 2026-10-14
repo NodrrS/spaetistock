@@ -583,7 +583,11 @@ export const useInventoryStore = create<State>()(
             if (fieldsChanged) patches.push({ id: product.id, patch });
             if (stockChanged) {
               summary.stockChanged += 1;
-              stockSets.push({ productId: product.id, value: nextStock, movementId: createId('m') });
+              stockSets.push({
+                productId: product.id,
+                value: nextStock,
+                movementId: createId('m'),
+              });
             }
           }
 

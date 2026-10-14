@@ -7,11 +7,7 @@
 const VALID = /^[0-9A-HJKMNP-TV-Z]{8}$/;
 
 function normalize(raw: string): string {
-  return raw
-    .toUpperCase()
-    .replace(/[\s-]/g, '')
-    .replace(/O/g, '0')
-    .replace(/[IL]/g, '1');
+  return raw.toUpperCase().replace(/[\s-]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
 }
 
 /** Code aus einer Eingabe oder einem gescannten Link; null, wenn es keiner ist. */

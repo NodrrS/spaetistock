@@ -10,6 +10,7 @@ import {
   useThemeColor,
 } from 'heroui-native';
 import { InfoBanner } from '@/components/spaeti/ConfirmDialog';
+import { APP_NAME } from '@/lib/brand';
 import { messageFor } from '@/lib/cloud/errors';
 import { useSession } from '@/lib/cloud/session';
 import { hapticSuccess, hapticWarning } from '@/lib/haptics';
@@ -179,7 +180,7 @@ export function OwnerAuthScreen({ onBack }: { onBack: () => void }) {
         maxLength={CODE_LENGTH + 2}
         onSubmitEditing={onSubmit}
       />
-      <Description>{`${CODE_LENGTH} Ziffern. Die Mail kommt von SpätiStock – auch im Spam-Ordner nachsehen.`}</Description>
+      <Description>{`${CODE_LENGTH} Ziffern. Die Mail kommt von ${APP_NAME} – auch im Spam-Ordner nachsehen.`}</Description>
     </TextField>
   );
 

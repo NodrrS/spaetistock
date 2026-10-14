@@ -222,15 +222,9 @@ export default function EinstellungenScreen() {
         <View className="bg-surface border-border gap-3 rounded-2xl border p-4">
           <Typography type="h5">Konto</Typography>
           <Typography type="body-sm">
-            {isOwner
-              ? `Inhaber · ${email ?? ''}`
-              : `${me?.displayName ?? ''} · Mitarbeiter-Gerät`}
+            {isOwner ? `Inhaber · ${email ?? ''}` : `${me?.displayName ?? ''} · Mitarbeiter-Gerät`}
           </Typography>
-          <Button
-            variant="secondary"
-            isDisabled={pending > 0}
-            onPress={() => setSignOutOpen(true)}
-          >
+          <Button variant="secondary" isDisabled={pending > 0} onPress={() => setSignOutOpen(true)}>
             <LogOut color={muted} size={18} />
             <Button.Label>Abmelden</Button.Label>
           </Button>

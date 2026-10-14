@@ -2,13 +2,13 @@ import type { ConfigContext, ExpoConfig } from '@expo/config';
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: 'SpätiStock',
-  slug: 'spaetistock',
+  name: 'SpätiHelp',
+  slug: 'spaetihelp',
   newArchEnabled: true,
   version: '0.1.0',
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
-  scheme: 'spaetistock',
+  scheme: 'spaetihelp',
   runtimeVersion: {
     policy: 'appVersion',
   },
@@ -18,10 +18,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       ITSAppUsesNonExemptEncryption: false,
     },
     supportsTablet: true,
-    bundleIdentifier: 'de.spaetistock.app',
+    bundleIdentifier: 'help.spaeti.app',
   },
   android: {
-    package: 'de.spaetistock.app',
+    package: 'help.spaeti.app',
   },
   web: {
     bundler: 'metro',

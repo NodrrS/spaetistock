@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { APP_NAME } from './brand';
 import { parseCsv, toCsv } from './csv';
 import type { DailyStats } from './daily';
 import {
@@ -398,6 +399,7 @@ export function previewImport(products: Product[], rows: ImportRow[]): ImportPre
 
 /* ---------------------------------------------------------------- Backup */
 
+// Bleibt beim alten Namen: Sicherungen von früher müssen lesbar bleiben.
 export const BACKUP_FORMAT = 'spaetistock-backup';
 export const BACKUP_VERSION = 1;
 
@@ -556,7 +558,7 @@ export function parseBackupJson(text: string): { data?: ParsedBackup; error?: st
 
   const result = backupSchema.safeParse(raw);
   if (!result.success) {
-    return { error: 'Das ist keine SpätiStock-Sicherung oder die Datei ist beschädigt.' };
+    return { error: `Das ist keine ${APP_NAME}-Sicherung oder die Datei ist beschädigt.` };
   }
 
   const value = result.data;
@@ -608,7 +610,7 @@ export function exportFileName(
   storeName: string,
   kind: 'inventar' | 'verlauf' | 'sicherung' | 'vorlage' | 'bericht' | 'preise',
 ): string {
-  if (kind === 'vorlage') return 'spaetistock-vorlage.csv';
+  if (kind === 'vorlage') return 'spaetihelp-vorlage.csv';
   const isExcel = kind === 'bericht' || kind === 'preise';
   const extension = kind === 'sicherung' ? 'json' : isExcel ? 'xlsx' : 'csv';
   return `${slug(storeName)}-${kind}-${stamp()}.${extension}`;

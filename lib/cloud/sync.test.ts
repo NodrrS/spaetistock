@@ -119,14 +119,24 @@ ok('Bestand bleibt bei 0 stehen, ohne leere Buchung', () => {
 
 ok('Dieselbe Operation ergibt immer dasselbe (keine Uhr, kein Zufall)', () => {
   const data = withProducts(product('cola', 10));
-  const o = op({ kind: 'stock.set', productId: 'cola', value: 3, reason: 'korrektur', movementId: 'm' });
+  const o = op({
+    kind: 'stock.set',
+    productId: 'cola',
+    value: 3,
+    reason: 'korrektur',
+    movementId: 'm',
+  });
   assert.deepEqual(applyOp(data, o), applyOp(data, o));
 });
 
 ok('Produkt anlegen mit Bestand: Anlage-Buchung, zählt nicht als Verkauf/Lieferung', () => {
   const next = applyOp(
     EMPTY_SHOP_DATA,
-    op({ kind: 'product.create', product: product('neu', 12, { supplier: 'Selgros' }), movementId: 'm' }),
+    op({
+      kind: 'product.create',
+      product: product('neu', 12, { supplier: 'Selgros' }),
+      movementId: 'm',
+    }),
   );
   assert.equal(stockOf(next, 'neu'), 12);
   assert.equal(next.movements[0]?.reason, 'anlage');
@@ -137,23 +147,39 @@ ok('Produkt anlegen mit Bestand: Anlage-Buchung, zählt nicht als Verkauf/Liefer
 ok('Produkt bearbeiten ändert nie den Bestand', () => {
   // Auch wenn ein Aufrufer versehentlich stock mitschickt.
   const patch: ProductPatch & { stock?: number } = { name: 'Cola 1l', stock: 99 };
-  const next = applyOp(withProducts(product('cola', 10)), op({ kind: 'product.update', id: 'cola', patch }));
+  const next = applyOp(
+    withProducts(product('cola', 10)),
+    op({ kind: 'product.update', id: 'cola', patch }),
+  );
   assert.equal(next.products[0]?.name, 'Cola 1l');
   assert.equal(stockOf(next), 10);
 });
 
 ok('Produkt löschen entfernt Buchungen, Angebote und Tagessummen', () => {
   let data = withProducts(product('cola', 10), product('wasser', 5));
-  data = applyOp(data, op({ kind: 'stock.adjust', productId: 'cola', delta: -1, reason: 'verkauf', movementId: 'm1' }));
+  data = applyOp(
+    data,
+    op({ kind: 'stock.adjust', productId: 'cola', delta: -1, reason: 'verkauf', movementId: 'm1' }),
+  );
   data = applyOp(
     data,
     op({
       kind: 'price.upsert',
-      price: { id: 'sp1', productId: 'cola', supplier: 'Metro', packPrice: 20, packSize: 24, updatedAt: '' },
+      price: {
+        id: 'sp1',
+        productId: 'cola',
+        supplier: 'Metro',
+        packPrice: 20,
+        packSize: 24,
+        updatedAt: '',
+      },
     }),
   );
   const next = applyOp(data, op({ kind: 'product.delete', id: 'cola' }));
-  assert.deepEqual(next.products.map((p) => p.id), ['wasser']);
+  assert.deepEqual(
+    next.products.map((p) => p.id),
+    ['wasser'],
+  );
   assert.equal(next.movements.length, 0);
   assert.equal(next.supplierPrices.length, 0);
   assert.deepEqual(next.daily, {});
@@ -162,8 +188,14 @@ ok('Produkt löschen entfernt Buchungen, Angebote und Tagessummen', () => {
 ok('Ein Angebot je Produkt und Lieferant (Groß-/Kleinschreibung egal)', () => {
   let data = withProducts(product('cola', 1));
   const price = { productId: 'cola', packSize: 24, updatedAt: '' };
-  data = applyOp(data, op({ kind: 'price.upsert', price: { ...price, id: 'a', supplier: 'Metro', packPrice: 20 } }));
-  data = applyOp(data, op({ kind: 'price.upsert', price: { ...price, id: 'b', supplier: 'metro', packPrice: 18 } }));
+  data = applyOp(
+    data,
+    op({ kind: 'price.upsert', price: { ...price, id: 'a', supplier: 'Metro', packPrice: 20 } }),
+  );
+  data = applyOp(
+    data,
+    op({ kind: 'price.upsert', price: { ...price, id: 'b', supplier: 'metro', packPrice: 18 } }),
+  );
   assert.equal(data.supplierPrices.length, 1);
   assert.equal(data.supplierPrices[0]?.id, 'a');
   assert.equal(data.supplierPrices[0]?.packPrice, 18);
@@ -173,10 +205,16 @@ ok('Zählung: gezählter Wert plus alles, was danach passiert ist', () => {
   let data = withProducts(product('cola', 10));
   const countedAt = tick();
   // Nach dem Zählen verkauft jemand zwei Flaschen.
-  data = applyOp(data, op({ kind: 'stock.adjust', productId: 'cola', delta: -2, reason: 'verkauf', movementId: 'm1' }));
   data = applyOp(
     data,
-    op({ kind: 'count.finish', entries: [{ productId: 'cola', counted: 20, countedAt, movementId: 'mz' }] }),
+    op({ kind: 'stock.adjust', productId: 'cola', delta: -2, reason: 'verkauf', movementId: 'm1' }),
+  );
+  data = applyOp(
+    data,
+    op({
+      kind: 'count.finish',
+      entries: [{ productId: 'cola', counted: 20, countedAt, movementId: 'mz' }],
+    }),
   );
   assert.equal(stockOf(data), 18);
 });
@@ -185,8 +223,20 @@ ok('Zählung: eine spätere Zählung desselben Produkts gewinnt', () => {
   let data = withProducts(product('cola', 10));
   const early = tick();
   const late = tick();
-  data = applyOp(data, op({ kind: 'count.finish', entries: [{ productId: 'cola', counted: 30, countedAt: late, movementId: 'z2' }] }));
-  data = applyOp(data, op({ kind: 'count.finish', entries: [{ productId: 'cola', counted: 5, countedAt: early, movementId: 'z1' }] }));
+  data = applyOp(
+    data,
+    op({
+      kind: 'count.finish',
+      entries: [{ productId: 'cola', counted: 30, countedAt: late, movementId: 'z2' }],
+    }),
+  );
+  data = applyOp(
+    data,
+    op({
+      kind: 'count.finish',
+      entries: [{ productId: 'cola', counted: 5, countedAt: early, movementId: 'z1' }],
+    }),
+  );
   assert.equal(stockOf(data), 30);
 });
 
@@ -195,15 +245,30 @@ const order = (): Order => ({
   supplier: 'Metro',
   createdAt: tick(),
   status: 'offen',
-  lines: [{ productId: 'cola', name: 'cola', unit: 'Flasche', packSize: 24, quantity: 24, purchasePrice: 0.89 }],
+  lines: [
+    {
+      productId: 'cola',
+      name: 'cola',
+      unit: 'Flasche',
+      packSize: 24,
+      quantity: 24,
+      purchasePrice: 0.89,
+    },
+  ],
 });
 
 ok('Wareneingang bucht einmal, ein zweites Mal ändert nichts', () => {
-  let data = applyOp(withProducts(product('cola', 2)), op({ kind: 'order.create', order: order() }));
+  let data = applyOp(
+    withProducts(product('cola', 2)),
+    op({ kind: 'order.create', order: order() }),
+  );
   data = applyOp(data, op({ kind: 'order.receive', orderId: 'o1', movementIds: { cola: 'ml' } }));
   assert.equal(stockOf(data), 26);
   assert.equal(data.orders[0]?.status, 'geliefert');
-  const again = applyOp(data, op({ kind: 'order.receive', orderId: 'o1', movementIds: { cola: 'ml2' } }));
+  const again = applyOp(
+    data,
+    op({ kind: 'order.receive', orderId: 'o1', movementIds: { cola: 'ml2' } }),
+  );
   assert.equal(again, data);
 });
 
@@ -224,7 +289,15 @@ ok('Import: neue Produkte mit Import-Buchung, Demo ohne Buchung', () => {
   assert.equal(imported.movements[0]?.reason, 'import');
   const demo = applyOp(
     EMPTY_SHOP_DATA,
-    op({ kind: 'bulk.import', label: 'demo', creates: [{ product: product('b', 7) }], patches: [], stockSets: [], prices: [], suppliers: [] }),
+    op({
+      kind: 'bulk.import',
+      label: 'demo',
+      creates: [{ product: product('b', 7) }],
+      patches: [],
+      stockSets: [],
+      prices: [],
+      suppliers: [],
+    }),
   );
   assert.equal(stockOf(demo, 'b'), 7);
   assert.equal(demo.movements.length, 0);
@@ -235,7 +308,16 @@ console.log('Outbox');
 ok('Drei schnelle +1 werden ein +3', () => {
   let outbox: Op[] = [];
   for (let i = 0; i < 3; i += 1) {
-    outbox = enqueue(outbox, op({ kind: 'stock.adjust', productId: 'cola', delta: 1, reason: 'korrektur', movementId: `m${i}` }));
+    outbox = enqueue(
+      outbox,
+      op({
+        kind: 'stock.adjust',
+        productId: 'cola',
+        delta: 1,
+        reason: 'korrektur',
+        movementId: `m${i}`,
+      }),
+    );
   }
   assert.equal(outbox.length, 1);
   assert.equal(outbox[0]?.kind === 'stock.adjust' && outbox[0].delta, 3);
@@ -243,16 +325,34 @@ ok('Drei schnelle +1 werden ein +3', () => {
 
 ok('+1 und −1 heben sich auf', () => {
   let outbox: Op[] = [];
-  outbox = enqueue(outbox, op({ kind: 'stock.adjust', productId: 'cola', delta: 1, reason: 'korrektur', movementId: 'a' }));
-  outbox = enqueue(outbox, op({ kind: 'stock.adjust', productId: 'cola', delta: -1, reason: 'korrektur', movementId: 'b' }));
+  outbox = enqueue(
+    outbox,
+    op({ kind: 'stock.adjust', productId: 'cola', delta: 1, reason: 'korrektur', movementId: 'a' }),
+  );
+  outbox = enqueue(
+    outbox,
+    op({
+      kind: 'stock.adjust',
+      productId: 'cola',
+      delta: -1,
+      reason: 'korrektur',
+      movementId: 'b',
+    }),
+  );
   assert.equal(outbox.length, 0);
 });
 
 ok('In eine gesendete Operation wird nichts mehr gemischt', () => {
   let outbox: Op[] = [];
-  outbox = enqueue(outbox, op({ kind: 'stock.adjust', productId: 'cola', delta: 1, reason: 'korrektur', movementId: 'a' }));
+  outbox = enqueue(
+    outbox,
+    op({ kind: 'stock.adjust', productId: 'cola', delta: 1, reason: 'korrektur', movementId: 'a' }),
+  );
   outbox = markSent(outbox, [outbox[0]?.opId ?? ''], tick());
-  outbox = enqueue(outbox, op({ kind: 'stock.adjust', productId: 'cola', delta: 1, reason: 'korrektur', movementId: 'b' }));
+  outbox = enqueue(
+    outbox,
+    op({ kind: 'stock.adjust', productId: 'cola', delta: 1, reason: 'korrektur', movementId: 'b' }),
+  );
   assert.equal(outbox.length, 2);
 });
 
@@ -280,7 +380,16 @@ ok('Eigene Änderung: kein Flackern, wenn die Bestätigung kommt', () => {
   const base = withProducts(product('cola', 10));
   let outbox: Op[] = [];
   for (let i = 0; i < 3; i += 1) {
-    outbox = enqueue(outbox, op({ kind: 'stock.adjust', productId: 'cola', delta: 1, reason: 'korrektur', movementId: 'mine' }));
+    outbox = enqueue(
+      outbox,
+      op({
+        kind: 'stock.adjust',
+        productId: 'cola',
+        delta: 1,
+        reason: 'korrektur',
+        movementId: 'mine',
+      }),
+    );
   }
   assert.equal(stockOf(rebase(base, outbox)), 13);
   const echo = serverStock(1, base, 'cola', 3, outbox[0]?.opId, 'korrektur');
@@ -292,7 +401,16 @@ ok('Eigene Änderung: kein Flackern, wenn die Bestätigung kommt', () => {
 
 ok('Eigenes +1 offen, fremdes −2 kommt an: sichtbar 9', () => {
   const base = withProducts(product('cola', 10));
-  const outbox = enqueue([], op({ kind: 'stock.adjust', productId: 'cola', delta: 1, reason: 'korrektur', movementId: 'mine' }));
+  const outbox = enqueue(
+    [],
+    op({
+      kind: 'stock.adjust',
+      productId: 'cola',
+      delta: 1,
+      reason: 'korrektur',
+      movementId: 'mine',
+    }),
+  );
   const remote = serverStock(1, base, 'cola', -2);
   const { state, applied } = applyActivities({ base, outbox, cursor: 0 }, [remote]);
   assert.equal(stockOf(state.base), 8);
@@ -312,20 +430,36 @@ ok('Bekannte Zeilen werden übersprungen, eine Lücke löst Nachholen aus', () =
 
 ok('Großer Umbau: ganzen Stand neu laden', () => {
   const base = withProducts(product('cola', 10));
-  const row: Activity = { seq: 1, actorName: 'X', kind: 'backup.restored', summary: {}, resync: true, createdAt: tick() };
+  const row: Activity = {
+    seq: 1,
+    actorName: 'X',
+    kind: 'backup.restored',
+    summary: {},
+    resync: true,
+    createdAt: tick(),
+  };
   const result = applyActivities({ base, outbox: [], cursor: 0 }, [row]);
   assert.equal(result.needsSnapshot, true);
 });
 
 ok('Abgelehnte Operation verschwindet, der sichtbare Stand geht zurück', () => {
   const base = withProducts(product('cola', 10));
-  const o = op({ kind: 'stock.adjust', productId: 'cola', delta: -1, reason: 'verkauf', movementId: 'm' });
+  const o = op({
+    kind: 'stock.adjust',
+    productId: 'cola',
+    delta: -1,
+    reason: 'verkauf',
+    movementId: 'm',
+  });
   const state = dropOps({ base, outbox: [o], cursor: 0 }, [o.opId]);
   assert.equal(stockOf(rebase(state.base, state.outbox)), 10);
 });
 
 ok('Fremde Lieferung nach meinem offenen Wareneingang: nur einmal gebucht', () => {
-  const base = applyOp(withProducts(product('cola', 2)), op({ kind: 'order.create', order: order() }));
+  const base = applyOp(
+    withProducts(product('cola', 2)),
+    op({ kind: 'order.create', order: order() }),
+  );
   const mine = op({ kind: 'order.receive', orderId: 'o1', movementIds: { cola: 'mine' } });
   const remoteAt = tick();
   const remote: Activity = {
@@ -346,12 +480,30 @@ ok('Fremde Lieferung nach meinem offenen Wareneingang: nur einmal gebucht', () =
 });
 
 ok('Snapshot: angekommene Operationen raus, offene bleiben', () => {
-  const pending = op({ kind: 'stock.adjust', productId: 'cola', delta: -1, reason: 'verkauf', movementId: 'm' });
-  const done = op({ kind: 'stock.adjust', productId: 'cola', delta: -1, reason: 'verkauf', movementId: 'n' });
+  const pending = op({
+    kind: 'stock.adjust',
+    productId: 'cola',
+    delta: -1,
+    reason: 'verkauf',
+    movementId: 'm',
+  });
+  const done = op({
+    kind: 'stock.adjust',
+    productId: 'cola',
+    delta: -1,
+    reason: 'verkauf',
+    movementId: 'n',
+  });
   const state = applySnapshot(
     {
       seq: 42,
-      shop: { id: 's', name: 'Brudi Späti', timezone: 'Europe/Berlin', complimentary: false, createdAt: '' },
+      shop: {
+        id: 's',
+        name: 'Brudi Späti',
+        timezone: 'Europe/Berlin',
+        complimentary: false,
+        createdAt: '',
+      },
       me: { id: 'm', role: 'owner', displayName: 'B', slot: 0, joinedAt: '', lastSeenSeq: 0 },
       members: [],
       products: [product('cola', 10)],
@@ -367,14 +519,24 @@ ok('Snapshot: angekommene Operationen raus, offene bleiben', () => {
     [pending, done],
   );
   assert.equal(state.cursor, 42);
-  assert.deepEqual(state.outbox.map((o) => o.opId), [pending.opId]);
+  assert.deepEqual(
+    state.outbox.map((o) => o.opId),
+    [pending.opId],
+  );
   assert.equal(state.base.storeName, 'Brudi Späti');
 });
 
 ok('Protokoll: Löschen vor Einfügen, Buchungen nicht doppelt, höchstens 400', () => {
   let data = withProducts(product('cola', 10));
   const movement: Movement = {
-    id: 'x', productId: 'cola', productName: 'cola', delta: -1, before: 10, after: 9, reason: 'verkauf', createdAt: tick(),
+    id: 'x',
+    productId: 'cola',
+    productName: 'cola',
+    delta: -1,
+    before: 10,
+    after: 9,
+    reason: 'verkauf',
+    createdAt: tick(),
   };
   data = applyActivityData(data, { upsert: { movements: [movement] } });
   data = applyActivityData(data, { upsert: { movements: [movement] } });

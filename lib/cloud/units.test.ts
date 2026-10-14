@@ -29,7 +29,7 @@ ok('Crockford-Verwechsler: O wird 0, I und L werden 1', () => {
 });
 
 ok('Code aus gescanntem Link', () => {
-  assert.equal(parseInviteCode('https://spaetistock-app.pages.dev/beitreten?code=K7QXM2PD'), 'K7QXM2PD');
+  assert.equal(parseInviteCode('https://app.spaeti.help/beitreten?code=K7QXM2PD'), 'K7QXM2PD');
 });
 
 ok('Kein Code: falsche Länge, fremder Link, U im Code', () => {
@@ -78,7 +78,12 @@ ok('Datum in Berliner Zeit: kurz nach Mitternacht ist schon der neue Tag', () =>
   assert.equal(todayIn('Europe/Berlin', new Date('2026-10-07T22:30:00.000Z')), '2026-10-08');
 });
 
-const member = (id: string, joinedAt: string, slot: number, role: MemberInfo['role'] = 'member'): MemberInfo => ({
+const member = (
+  id: string,
+  joinedAt: string,
+  slot: number,
+  role: MemberInfo['role'] = 'member',
+): MemberInfo => ({
   id,
   role,
   displayName: id,
@@ -113,8 +118,14 @@ const activity = (kind: string, summary: Record<string, unknown>): Activity => (
 });
 
 ok('Verkauf', () => {
-  const text = describeActivity(activity('stock.adjust', { name: 'Cola 0,5', reason: 'verkauf', delta: -1, after: 7 }));
-  assert.deepEqual(text, { actor: 'Ali', text: 'Cola 0,5 −1 (Verkauf)', detail: 'Bestand jetzt 7' });
+  const text = describeActivity(
+    activity('stock.adjust', { name: 'Cola 0,5', reason: 'verkauf', delta: -1, after: 7 }),
+  );
+  assert.deepEqual(text, {
+    actor: 'Ali',
+    text: 'Cola 0,5 −1 (Verkauf)',
+    detail: 'Bestand jetzt 7',
+  });
 });
 
 ok('Bestellung und Lieferung', () => {
@@ -130,7 +141,13 @@ ok('Bestellung und Lieferung', () => {
 
 ok('Zählung mit Details', () => {
   const text = describeActivity(
-    activity('count.finish', { changed: 2, items: [{ name: 'Cola', delta: 3 }, { name: 'Wasser', delta: -1 }] }),
+    activity('count.finish', {
+      changed: 2,
+      items: [
+        { name: 'Cola', delta: 3 },
+        { name: 'Wasser', delta: -1 },
+      ],
+    }),
   );
   assert.equal(text.text, 'hat gezählt: 2 Bestände korrigiert');
   assert.equal(text.detail, 'Cola +3, Wasser −1');

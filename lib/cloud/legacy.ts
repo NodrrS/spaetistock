@@ -3,7 +3,15 @@ import { SUPPLIERS } from '../catalog';
 import { withDaily } from '../daily';
 import { buildBackupJson, type ParsedBackup, parseBackupJson } from '../dataExchange';
 import { nowIso } from '../ids';
-import type { CountSession, Movement, Note, Order, Product, Supplier, SupplierPrice } from '../types';
+import type {
+  CountSession,
+  Movement,
+  Note,
+  Order,
+  Product,
+  Supplier,
+  SupplierPrice,
+} from '../types';
 import { withSuppliers } from './ops';
 
 /**

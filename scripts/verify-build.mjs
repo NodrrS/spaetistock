@@ -22,7 +22,10 @@ if (!supabaseUrl) {
 }
 // Ein Build gegen die lokale Entwicklungsumgebung darf nie zu Kunden: Die Handys würden
 // versuchen, ihren eigenen 127.0.0.1 zu erreichen. Nur für lokale Tests: VERIFY_ALLOW_LOCAL=1.
-if (/^http:\/\/(127\.0\.0\.1|localhost)/.test(supabaseUrl) && process.env.VERIFY_ALLOW_LOCAL !== '1') {
+if (
+  /^http:\/\/(127\.0\.0\.1|localhost)/.test(supabaseUrl) &&
+  process.env.VERIFY_ALLOW_LOCAL !== '1'
+) {
   console.error(
     `verify-build: lib/buildConfig.ts zeigt auf die lokale Datenbank (${supabaseUrl}). ` +
       'Zurück auf das Projekt: EXPO_PUBLIC_SUPABASE_URL=https://msphtufpfucgcyclbnnn.supabase.co ' +

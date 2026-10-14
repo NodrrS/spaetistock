@@ -1,6 +1,7 @@
 import { Store, UserPlus } from 'lucide-react-native';
 import { Button, Typography, useThemeColor } from 'heroui-native';
 import { View } from 'react-native';
+import { APP_NAME } from '@/lib/brand';
 import { AuthCard, AuthShell } from './AuthShell';
 import { LegacyDataCard, useLegacyData } from './LegacyDataCard';
 
@@ -12,7 +13,7 @@ export function WelcomeScreen({ onOwner, onJoin }: { onOwner: () => void; onJoin
   return (
     <AuthShell
       icon={<Store color={accent} size={28} />}
-      title="Willkommen bei SpätiStock"
+      title={`Willkommen bei ${APP_NAME}`}
       description="Bestand, Bestellungen und Notizen – gemeinsam für den ganzen Laden, auf jedem Handy aktuell."
     >
       <AuthCard>

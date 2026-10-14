@@ -14,6 +14,7 @@ import {
 import { Platform, ScrollView, View } from 'react-native';
 import { ConfirmDialog, InfoBanner } from '@/components/spaeti/ConfirmDialog';
 import { QrView } from '@/components/spaeti/QrView';
+import { APP_NAME, APP_URL } from '@/lib/brand';
 import { CONTACT } from '@/lib/buildConfig';
 import { messageFor } from '@/lib/cloud/errors';
 import { formatInviteCode, inviteUrl } from '@/lib/cloud/invite';
@@ -30,7 +31,7 @@ type Note = { text: string; tone: 'success' | 'warning' };
 /** Adresse der App für den Einladungslink. */
 function appOrigin(): string {
   if (Platform.OS === 'web' && typeof window !== 'undefined') return window.location.origin;
-  return 'https://spaetistock-app.pages.dev';
+  return APP_URL;
 }
 
 function formatDate(iso: string): string {
@@ -123,7 +124,10 @@ export default function TeamScreen() {
       }
     } catch (caught) {
       hapticWarning();
-      setNote({ text: messageFor(caught instanceof Error ? caught.message : String(caught)), tone: 'warning' });
+      setNote({
+        text: messageFor(caught instanceof Error ? caught.message : String(caught)),
+        tone: 'warning',
+      });
     } finally {
       setBusy(false);
     }
@@ -146,8 +150,8 @@ export default function TeamScreen() {
     if (!invite || !shop) return;
     const link = inviteUrl(appOrigin(), invite.code);
     await shareText(
-      `Einladung ins Team von ${shop.name} bei SpätiStock.\n\n1. Link öffnen und die App installieren (iPhone: Teilen → Zum Home-Bildschirm).\n2. App vom Home-Bildschirm öffnen → „Ich arbeite hier mit“.\n3. Code eingeben: ${formatInviteCode(invite.code)}\n\n${link}`,
-      'Einladung SpätiStock',
+      `Einladung ins Team von ${shop.name} bei ${APP_NAME}.\n\n1. Link öffnen und die App installieren (iPhone: Teilen → Zum Home-Bildschirm).\n2. App vom Home-Bildschirm öffnen → „Ich arbeite hier mit“.\n3. Code eingeben: ${formatInviteCode(invite.code)}\n\n${link}`,
+      `Einladung ${APP_NAME}`,
     );
   };
 
@@ -205,8 +209,8 @@ export default function TeamScreen() {
         ))}
         {members.some((member) => !writers.has(member.id)) ? (
           <Typography type="body-xs" className="text-muted">
-            Mehr Mitarbeiter als das Paket erlaubt: Die zuletzt beigetretenen können nur noch
-            lesen, bis jemand entfernt wird oder Premium freigeschaltet ist.
+            Mehr Mitarbeiter als das Paket erlaubt: Die zuletzt beigetretenen können nur noch lesen,
+            bis jemand entfernt wird oder Premium freigeschaltet ist.
           </Typography>
         ) : null}
       </View>

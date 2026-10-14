@@ -1,5 +1,6 @@
 import { type CellObject, utils, type WorkBook, type WorkSheet, write } from 'xlsx';
 import { buildComparisons } from './pricing';
+import { APP_NAME } from './brand';
 import {
   CATEGORIES,
   CATEGORY_LABELS,
@@ -487,7 +488,7 @@ function summarySheet(input: ReportInput): WorkSheet {
 export function buildReportXlsxBase64(input: ReportInput): string {
   const workbook: WorkBook = utils.book_new();
   workbook.Props = {
-    Title: `SpätiStock Bericht – ${input.storeName}`,
+    Title: `${APP_NAME} Bericht – ${input.storeName}`,
     Author: input.storeName,
     CreatedDate: input.exportedAt,
   };

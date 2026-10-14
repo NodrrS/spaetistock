@@ -38,5 +38,5 @@ createServer((req, res) => {
   });
   createReadStream(file).pipe(res);
 }).listen(port, () => {
-  console.log(`SpätiStock dist served at http://localhost:${port}`);
+  console.log(`SpätiHelp dist served at http://localhost:${port}`);
 });

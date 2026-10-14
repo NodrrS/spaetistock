@@ -209,7 +209,11 @@ async function flushOnce(): Promise<boolean> {
   const batch = state.outbox.slice(0, BATCH_SIZE);
   const sentAt = nowIso();
   const ids = batch.map((op) => op.opId);
-  state.setSyncState({ base: state.base, outbox: markSent(state.outbox, ids, sentAt), cursor: state.cursor });
+  state.setSyncState({
+    base: state.base,
+    outbox: markSent(state.outbox, ids, sentAt),
+    cursor: state.cursor,
+  });
   const payload = batch.map(({ sentAt: _sentAt, ...op }) => op);
 
   let response: ApplyOpsResponse;
@@ -236,7 +240,9 @@ async function flushOnce(): Promise<boolean> {
     if (code === 'over_limit') {
       // Dieses Gerät darf nicht mehr schreiben: die Änderungen sind nicht zu retten.
       const current = store();
-      current.setSyncState(dropOps({ base: current.base, outbox: current.outbox, cursor: current.cursor }, ids));
+      current.setSyncState(
+        dropOps({ base: current.base, outbox: current.outbox, cursor: current.cursor }, ids),
+      );
       notify({ title: messageFor('over_limit'), tone: 'warning' });
       void useSession.getState().refresh();
       return false;
@@ -349,7 +355,10 @@ function subscribe(id: string) {
 }
 
 function onForeground() {
-  void useSession.getState().refresh().catch(() => undefined);
+  void useSession
+    .getState()
+    .refresh()
+    .catch(() => undefined);
   void catchUp();
   kick();
 }

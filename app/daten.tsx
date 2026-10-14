@@ -280,7 +280,7 @@ export default function DatenScreen() {
         <View className="bg-surface border-border gap-3 rounded-2xl border p-4">
           <Typography type="h5">Importieren</Typography>
           <Typography type="body-xs" className="text-muted">
-            CSV mit Spalten wie Name, Bestand, EK, VK oder eine SpätiStock-Sicherung (JSON).
+            CSV mit Spalten wie Name, Bestand, EK, VK oder eine Sicherung aus der App (JSON).
             Zuordnung über ID, Barcode oder Name.
           </Typography>
 
