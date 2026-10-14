@@ -17,7 +17,7 @@
  *
  *   npm run build:pwa                        # bauen
  *   npm run deploy                           # auf alle Kundenprojekte hochladen
- *   DEPLOY_PROJECT=spaetistock-app npm run deploy # nur auf eines
+ *   DEPLOY_PROJECT=spaetihelp npm run deploy # nur auf eines
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -32,7 +32,7 @@ import { readFileSync } from 'node:fs';
  * dann npx wrangler pages deploy dist --project-name brudispaeti --branch main).
  */
 const TARGETS = [
-  { project: 'spaetistock-app', branch: 'main', role: 'Kunden (allgemeine Adresse)' },
+  { project: 'spaetihelp', branch: 'main', role: 'Kunden (app.spaeti.help)' },
 ];
 const RELEASE_BRANCH = 'main';
 
