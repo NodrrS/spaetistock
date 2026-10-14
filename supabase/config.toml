@@ -258,6 +258,8 @@ otp_expiry = 3600
 
 # Codes statt Links in den Mails: Ein Link öffnet auf dem iPhone Safari statt der
 # installierten App. Die App fragt den Code ab (OwnerAuthScreen).
+# Achtung: Im Free-Plan nimmt Supabase eigene Vorlagen nur mit eigenem Mailversand
+# ([auth.email.smtp]) an – ohne ihn lehnt `config push` die ganze Auth-Änderung ab.
 [auth.email.template.confirmation]
 subject = "Dein Code für SpätiHelp"
 content_path = "./supabase/templates/bestaetigung.html"
