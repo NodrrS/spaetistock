@@ -5,9 +5,8 @@
  * Getrennt vom Kunden in allem, was schiefgehen kann:
  * - eigenes Build-Verzeichnis: dist/ ist immer der Kunden-Build und wird nie angefasst,
  *   ein falscher Upload kann also keine Playground-Version zum Kunden bringen;
- * - läuft ohne Lizenzcode (kostenloses Premium, ein Jahr ab Build), damit der Playground
- *   beim Entwickeln und bei Demos nicht sperrt – ein eingegebener Code gilt trotzdem,
- *   so lassen sich Basis-Ansicht und Sperrbildschirm mit echten Codes testen;
+ * - zeigt jedem Laden Premium (Auswertung), damit Demos alles zeigen – die Mitarbeiter-
+ *   Plätze prüft trotzdem der Server, Free-Grenzen lassen sich also echt testen;
  * - eigener Name auf dem Handy ("Späti TEST"), nicht mit der Kunden-App zu verwechseln;
  * - eigene Adresse, also eigener Speicher und eigene Web-Analytics-Statistik.
  *
@@ -33,7 +32,7 @@ const PROJECT = process.env.PLAYGROUND_PROJECT ?? 'spaetistock';
  */
 const BRANCH = process.env.PLAYGROUND_BRANCH ?? 'production';
 /** Projekte, auf denen echte Kunden sitzen – dorthin geht nie ein Playground-Build. */
-const CUSTOMER_PROJECTS = ['brudispaeti'];
+const CUSTOMER_PROJECTS = ['brudispaeti', 'spaetihelp'];
 const OUT = 'dist-playground';
 const LABEL = 'Späti TEST';
 
