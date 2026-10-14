@@ -211,11 +211,15 @@ token_verifications = 30
 # Number of Web3 logins that can be made in a 5 minute interval per IP address.
 web3 = 30
 
-# Configure one of the supported captcha providers: `hcaptcha`, `turnstile`.
-# [auth.captcha]
-# enabled = true
-# provider = "hcaptcha"
-# secret = ""
+# Cloudflare Turnstile gegen Bot-Registrierungen (Anmelden, Registrieren, Beitreten, Passwort
+# vergessen). Das Secret steht NIE hier, sondern kommt aus der Umgebung:
+#   lokal:  npm run db:start  (setzt den offiziellen Turnstile-Testschlüssel, lässt immer durch)
+#   Cloud:  npm run db:push-config  (liest das echte Secret aus ~/.spaetistock-turnstile-secret)
+# Achtung: `supabase config push` ohne diese Variable würde die Prüfung im Cloud-Projekt kaputt machen.
+[auth.captcha]
+enabled = true
+provider = "turnstile"
+secret = "env(SUPABASE_AUTH_CAPTCHA_SECRET)"
 
 [auth.email]
 # Allow/disallow new user signups via email to your project.
@@ -224,6 +228,9 @@ enable_signup = true
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true
 # If enabled, users need to confirm their email address before signing in.
+# Vorerst aus: Supabases eingebauter Mailversand erreicht nur das eigene Team. Einschalten,
+# sobald ein eigener Mailversand ([auth.email.smtp], braucht eine eigene Domain) eingerichtet ist –
+# die App zeigt dann von selbst die Code-Eingabe.
 enable_confirmations = false
 # If enabled, users will need to reauthenticate or have logged in recently to change their password.
 secure_password_change = false
@@ -248,6 +255,16 @@ otp_expiry = 3600
 # [auth.email.template.invite]
 # subject = "You have been invited"
 # content_path = "./supabase/templates/invite.html"
+
+# Codes statt Links in den Mails: Ein Link öffnet auf dem iPhone Safari statt der
+# installierten App. Die App fragt den Code ab (OwnerAuthScreen).
+[auth.email.template.confirmation]
+subject = "Dein Code für SpätiStock"
+content_path = "./supabase/templates/bestaetigung.html"
+
+[auth.email.template.recovery]
+subject = "Passwort zurücksetzen – dein Code für SpätiStock"
+content_path = "./supabase/templates/passwort.html"
 
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]

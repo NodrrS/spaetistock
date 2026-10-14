@@ -12,6 +12,8 @@
     "lint:css": "node scripts/lint-css.mjs",
     "test": "TZ=Europe/Berlin tsx lib/daily.test.ts && TZ=Europe/Berlin tsx lib/cloud/sync.test.ts && TZ=Europe/Berlin tsx lib/cloud/units.test.ts",
     "test:db": "supabase test db",
+    "db:start": "sh scripts/supabase-config.sh start",
+    "db:push-config": "sh scripts/supabase-config.sh push",
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
     "web": "expo start --web",

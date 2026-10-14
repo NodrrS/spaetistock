@@ -33,6 +33,9 @@ const MESSAGES: Record<string, string> = {
   'User already registered': 'Für diese E-Mail gibt es schon ein Konto – bitte anmelden.',
   'Anonymous sign-ins are disabled':
     'Beitreten ist gerade nicht möglich. Bitte beim Betreiber melden.',
+  'Email not confirmed': 'Bitte zuerst die E-Mail mit dem Code bestätigen.',
+  'Token has expired or is invalid':
+    'Der Code stimmt nicht oder ist abgelaufen. Bitte neu anfordern.',
 };
 
 export function messageFor(code: string): string {
@@ -42,6 +45,15 @@ export function messageFor(code: string): string {
   }
   if (/unable to validate email|invalid format|email address .* is invalid/i.test(code)) {
     return 'Die E-Mail-Adresse sieht nicht richtig aus.';
+  }
+  if (/captcha/i.test(code)) {
+    return 'Die Sicherheitsprüfung hat nicht geklappt. Bitte kurz warten und noch einmal tippen.';
+  }
+  if (/email address not authorized|error sending/i.test(code)) {
+    return 'Die E-Mail konnte nicht verschickt werden. Bitte beim Betreiber melden – er hilft beim Zurücksetzen.';
+  }
+  if (/only request this after|security purposes/i.test(code)) {
+    return 'Bitte eine Minute warten, dann kann ein neuer Code geschickt werden.';
   }
   if (/rate limit|too many/i.test(code)) {
     return 'Zu viele Versuche. Bitte kurz warten und dann noch einmal.';

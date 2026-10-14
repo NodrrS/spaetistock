@@ -31,10 +31,25 @@ type SessionState = {
   init: () => Promise<void>;
   /** Liest Mitgliedschaft, Laden und Team neu vom Server (bei App-Start und Fokus). */
   refresh: () => Promise<void>;
-  signUpOwner: (email: string, password: string) => Promise<void>;
-  signInOwner: (email: string, password: string) => Promise<void>;
+  /**
+   * Inhaber-Konto anlegen. 'confirm': Supabase hat einen Bestätigungscode an die E-Mail
+   * geschickt – weiter mit verifySignup. 'done': angemeldet (Bestätigung ausgeschaltet).
+   */
+  signUpOwner: (
+    email: string,
+    password: string,
+    captchaToken?: string,
+  ) => Promise<'done' | 'confirm'>;
+  /** Code aus der Bestätigungsmail eingeben; danach ist das Konto angemeldet. */
+  verifySignup: (email: string, code: string) => Promise<void>;
+  resendSignupCode: (email: string, captchaToken?: string) => Promise<void>;
+  signInOwner: (email: string, password: string, captchaToken?: string) => Promise<void>;
+  /** „Passwort vergessen“: schickt einen Code an die E-Mail. */
+  requestPasswordReset: (email: string, captchaToken?: string) => Promise<void>;
+  /** Code aus der Mail plus neues Passwort; danach ist das Konto angemeldet. */
+  resetPassword: (email: string, code: string, password: string) => Promise<void>;
   createShop: (name: string, displayName: string) => Promise<string>;
-  joinWithCode: (code: string, name: string) => Promise<void>;
+  joinWithCode: (code: string, name: string, captchaToken?: string) => Promise<void>;
   signOut: () => Promise<void>;
 
   /** Neuere Angaben aus Snapshot oder Protokoll übernehmen. */
@@ -65,7 +80,8 @@ type ShopRow = {
   created_at: string;
 };
 
-const MEMBER_COLUMNS = 'id, shop_id, role, display_name, slot, joined_at, removed_at, last_seen_seq';
+const MEMBER_COLUMNS =
+  'id, shop_id, role, display_name, slot, joined_at, removed_at, last_seen_seq';
 
 function memberFrom(row: MemberRow): MemberInfo {
   return {
@@ -109,7 +125,14 @@ export const useSession = create<SessionState>()(
         const { data } = await supabase.auth.getSession();
         const session = data.session;
         if (!session) {
-          set({ status: 'signedOut', userId: null, email: null, shop: null, me: null, members: [] });
+          set({
+            status: 'signedOut',
+            userId: null,
+            email: null,
+            shop: null,
+            me: null,
+            members: [],
+          });
           return;
         }
         set({
@@ -130,6 +153,11 @@ export const useSession = create<SessionState>()(
           set({ status: 'signedOut', userId: null, shop: null, me: null, members: [] });
           return;
         }
+        set({
+          userId: user.id,
+          email: user.email ?? null,
+          isAnonymous: Boolean(user.is_anonymous),
+        });
 
         const { data: mine, error } = await supabase
           .from('members')
@@ -175,22 +203,76 @@ export const useSession = create<SessionState>()(
           email: user.email ?? null,
           isAnonymous: Boolean(user.is_anonymous),
           shop: shopFrom(shopRow),
-          me: { ...memberFrom(mine), lastSeenSeq: Math.max(mine.last_seen_seq, get().me?.lastSeenSeq ?? 0) },
+          me: {
+            ...memberFrom(mine),
+            lastSeenSeq: Math.max(mine.last_seen_seq, get().me?.lastSeenSeq ?? 0),
+          },
           members: (memberRows ?? []).map(memberFrom),
         });
       },
 
-      signUpOwner: async (email, password) => {
-        const { data, error } = await supabase.auth.signUp({ email: email.trim(), password });
+      signUpOwner: async (email, password, captchaToken) => {
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: { captchaToken },
+        });
         if (error) throw new Error(errorCode(error));
-        if (!data.session) throw new Error('confirmation_required');
-        set({ userId: data.session.user.id, email: data.session.user.email ?? null, isAnonymous: false });
+        if (!data.session) return 'confirm';
+        set({
+          userId: data.session.user.id,
+          email: data.session.user.email ?? null,
+          isAnonymous: false,
+        });
+        await get().refresh();
+        return 'done';
+      },
+
+      verifySignup: async (email, code) => {
+        const { error } = await supabase.auth.verifyOtp({
+          email: email.trim(),
+          token: code.replace(/\s/g, ''),
+          type: 'signup',
+        });
+        if (error) throw new Error(errorCode(error));
         await get().refresh();
       },
 
-      signInOwner: async (email, password) => {
-        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      resendSignupCode: async (email, captchaToken) => {
+        const { error } = await supabase.auth.resend({
+          type: 'signup',
+          email: email.trim(),
+          options: { captchaToken },
+        });
         if (error) throw new Error(errorCode(error));
+      },
+
+      signInOwner: async (email, password, captchaToken) => {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+          options: { captchaToken },
+        });
+        if (error) throw new Error(errorCode(error));
+        await get().refresh();
+      },
+
+      requestPasswordReset: async (email, captchaToken) => {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { captchaToken });
+        if (error) throw new Error(errorCode(error));
+      },
+
+      resetPassword: async (email, code, password) => {
+        // Der Code meldet an (wie ein Link in der Mail, nur ohne Safari-Umweg auf dem iPhone);
+        // danach wird das neue Passwort gesetzt.
+        const verified = await supabase.auth.verifyOtp({
+          email: email.trim(),
+          token: code.replace(/\s/g, ''),
+          type: 'recovery',
+        });
+        if (verified.error) throw new Error(errorCode(verified.error));
+        const updated = await supabase.auth.updateUser({ password });
+        if (updated.error) throw new Error(errorCode(updated.error));
         await get().refresh();
       },
 
@@ -205,11 +287,11 @@ export const useSession = create<SessionState>()(
         return shopId;
       },
 
-      joinWithCode: async (code, name) => {
+      joinWithCode: async (code, name, captchaToken) => {
         const { data: sessionData } = await supabase.auth.getSession();
         let createdAnonymous = false;
         if (!sessionData.session) {
-          const { error } = await supabase.auth.signInAnonymously();
+          const { error } = await supabase.auth.signInAnonymously({ options: { captchaToken } });
           if (error) throw new Error(errorCode(error));
           createdAnonymous = true;
         }
@@ -245,7 +327,8 @@ export const useSession = create<SessionState>()(
             const active = !member.removedAt;
             const known = members.some((entry) => entry.id === member.id);
             if (!active) members = members.filter((entry) => entry.id !== member.id);
-            else if (known) members = members.map((entry) => (entry.id === member.id ? member : entry));
+            else if (known)
+              members = members.map((entry) => (entry.id === member.id ? member : entry));
             else members = [...members, member];
             if (me && member.id === me.id) {
               if (!active) return { members, status: 'removed' as const };

@@ -11,6 +11,7 @@ import { callRpc } from '@/lib/cloud/supabase';
 import { hapticSuccess, hapticWarning } from '@/lib/haptics';
 import { AuthCard, AuthShell } from './AuthShell';
 import { LegacyDataCard, useLegacyData } from './LegacyDataCard';
+import { useCaptcha } from './useCaptcha';
 
 type InviteInfo = { shopName: string; invitedBy: string };
 
@@ -36,10 +37,17 @@ export function inviteCodeFromUrl(): string | null {
 }
 
 /** Mitarbeiter: mit Einladungscode und Namen beitreten. */
-export function JoinScreen({ onBack, initialCode }: { onBack: () => void; initialCode?: string | null }) {
+export function JoinScreen({
+  onBack,
+  initialCode,
+}: {
+  onBack: () => void;
+  initialCode?: string | null;
+}) {
   const [accent, accentForeground] = useThemeColor(['accent', 'accent-foreground']);
   const join = useSession((state) => state.joinWithCode);
   const { legacy } = useLegacyData();
+  const captcha = useCaptcha('join');
 
   const [input, setInput] = useState(initialCode ? formatInviteCode(initialCode) : '');
   const [code, setCode] = useState<string | null>(null);
@@ -76,15 +84,17 @@ export function JoinScreen({ onBack, initialCode }: { onBack: () => void; initia
   }, [initialCode, iosBrowser, check]);
 
   const submit = async () => {
-    if (!code || name.trim().length === 0) return;
+    if (!code || name.trim().length === 0 || !captcha.ready) return;
     setBusy(true);
     setError(null);
     try {
-      await join(code, name);
+      await join(code, name, captcha.token);
       hapticSuccess();
     } catch (caught) {
       hapticWarning();
       setError(messageFor(caught instanceof Error ? caught.message : String(caught)));
+      // Ein CAPTCHA-Token gilt nur einmal.
+      captcha.reset();
     } finally {
       setBusy(false);
     }
@@ -100,7 +110,9 @@ export function JoinScreen({ onBack, initialCode }: { onBack: () => void; initia
       >
         <AuthCard>
           <Typography type="body-sm">1. Unten auf „Teilen“ tippen (Quadrat mit Pfeil).</Typography>
-          <Typography type="body-sm">2. „Zum Home-Bildschirm“ wählen, dann „Hinzufügen“.</Typography>
+          <Typography type="body-sm">
+            2. „Zum Home-Bildschirm“ wählen, dann „Hinzufügen“.
+          </Typography>
           <Typography type="body-sm">
             3. SpätiStock über das neue Symbol öffnen und „Ich arbeite hier mit“ wählen.
           </Typography>
@@ -144,7 +156,12 @@ export function JoinScreen({ onBack, initialCode }: { onBack: () => void; initia
           <Typography type="body-xs" className="text-muted">
             Deine Änderungen werden mit deinem Namen für das Team sichtbar gespeichert.
           </Typography>
-          <Button size="lg" isDisabled={busy || name.trim().length === 0} onPress={() => void submit()}>
+          {captcha.node}
+          <Button
+            size="lg"
+            isDisabled={busy || name.trim().length === 0 || !captcha.ready}
+            onPress={() => void submit()}
+          >
             <Button.Label>{busy ? 'Einen Moment …' : 'Beitreten'}</Button.Label>
           </Button>
           {error ? <InfoBanner message={error} tone="warning" /> : null}

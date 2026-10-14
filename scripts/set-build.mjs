@@ -59,7 +59,9 @@ const supabaseKey = (
   DEFAULT_SUPABASE_KEY
 ).trim();
 // Erlaubt: das Cloud-Projekt oder die lokale Entwicklungsumgebung (npx supabase start).
-if (!/^(https:\/\/[a-z0-9-]+\.supabase\.co|http:\/\/(127\.0\.0\.1|localhost):\d+)$/.test(supabaseUrl)) {
+if (
+  !/^(https:\/\/[a-z0-9-]+\.supabase\.co|http:\/\/(127\.0\.0\.1|localhost):\d+)$/.test(supabaseUrl)
+) {
   console.error(`set-build: EXPO_PUBLIC_SUPABASE_URL sieht falsch aus: "${supabaseUrl}"`);
   process.exit(1);
 }
@@ -81,6 +83,19 @@ if (!isPublicKey(supabaseKey)) {
   process.exit(1);
 }
 
+// Cloudflare Turnstile (Schutz vor Bot-Registrierungen). Der Sitekey ist öffentlich; das Secret
+// liegt nur in Supabase Auth. Leer = ohne Prüfung (nur sinnvoll, solange Supabase sie auch
+// nicht verlangt). Lokal: Testschlüssel 1x00000000000000000000AA (lässt immer durch).
+const turnstileSitekey = (
+  process.env.EXPO_PUBLIC_TURNSTILE_SITEKEY ??
+  readString('TURNSTILE_SITEKEY') ??
+  ''
+).trim();
+if (turnstileSitekey && !/^[0-9]x[0-9A-Za-z_-]{10,}$/.test(turnstileSitekey)) {
+  console.error(`set-build: EXPO_PUBLIC_TURNSTILE_SITEKEY sieht falsch aus: "${turnstileSitekey}"`);
+  process.exit(1);
+}
+
 // Nur scripts/deploy-playground.mjs setzt das – bleibt bewusst NICHT hängen.
 const playground = process.env.EXPO_PUBLIC_PLAYGROUND === '1';
 
@@ -99,8 +114,10 @@ export const PLAYGROUND = ${playground};
 // Supabase-Projekt. Ändern: EXPO_PUBLIC_SUPABASE_URL=… EXPO_PUBLIC_SUPABASE_KEY=… npm run build:pwa
 export const SUPABASE_URL = '${supabaseUrl}';
 export const SUPABASE_KEY = '${supabaseKey}';
+// Turnstile-Sitekey (öffentlich). Ändern: EXPO_PUBLIC_TURNSTILE_SITEKEY=… npm run build:pwa
+export const TURNSTILE_SITEKEY = '${turnstileSitekey}';
 `,
 );
 console.log(
-  `set-build: Kontakt "${contact}", Build ${builtAt}, ${supabaseUrl}${playground ? ', PLAYGROUND' : ''}.`,
+  `set-build: Kontakt "${contact}", Build ${builtAt}, ${supabaseUrl}, Turnstile ${turnstileSitekey ? turnstileSitekey.slice(0, 8) + '…' : 'aus'}${playground ? ', PLAYGROUND' : ''}.`,
 );
