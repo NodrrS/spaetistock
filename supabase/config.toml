@@ -197,7 +197,8 @@ password_requirements = ""
 
 [auth.rate_limit]
 # Number of emails that can be sent per hour. Requires auth.email.smtp to be enabled.
-email_sent = 2
+# Resend (Free) schafft 100 Mails am Tag; 30 pro Stunde reichen für Registrierungen und Resets.
+email_sent = 30
 # Number of SMS messages that can be sent per hour. Requires auth.sms to be enabled.
 sms_sent = 30
 # Number of anonymous sign-ins that can be made per hour per IP address. Requires enable_anonymous_sign_ins = true.
@@ -228,10 +229,8 @@ enable_signup = true
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true
 # If enabled, users need to confirm their email address before signing in.
-# Vorerst aus: Supabases eingebauter Mailversand erreicht nur das eigene Team. Einschalten,
-# sobald ein eigener Mailversand ([auth.email.smtp], braucht eine eigene Domain) eingerichtet ist –
-# die App zeigt dann von selbst die Code-Eingabe.
-enable_confirmations = false
+# Die Mail enthält einen Code, die App fragt ihn ab (OwnerAuthScreen, Modus „verify“).
+enable_confirmations = true
 # If enabled, users will need to reauthenticate or have logged in recently to change their password.
 secure_password_change = false
 # Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
@@ -241,15 +240,18 @@ otp_length = 8
 # Number of seconds before the email OTP expires (defaults to 1 hour).
 otp_expiry = 3600
 
-# Use a production-ready SMTP server
-# [auth.email.smtp]
-# enabled = true
-# host = "smtp.sendgrid.net"
-# port = 587
-# user = "apikey"
-# pass = "env(SENDGRID_API_KEY)"
-# admin_email = "admin@email.com"
-# sender_name = "Admin"
+# Mailversand über Resend (Domain spaeti.help, Region EU). Der API-Schlüssel steht NIE hier:
+#   Cloud:  npm run db:push-config  (liest ihn aus ~/.spaetihelp-resend-key)
+#   lokal:  npm run db:start  schaltet diesen Abschnitt ab, die Mails landen dann in Mailpit
+#           (http://127.0.0.1:54324) statt bei echten Empfängern.
+[auth.email.smtp]
+enabled = true
+host = "smtp.resend.com"
+port = 465
+user = "resend"
+pass = "env(SUPABASE_AUTH_SMTP_PASS)"
+admin_email = "noreply@spaeti.help"
+sender_name = "SpätiHelp"
 
 # Uncomment to customize email template
 # [auth.email.template.invite]
@@ -258,8 +260,7 @@ otp_expiry = 3600
 
 # Codes statt Links in den Mails: Ein Link öffnet auf dem iPhone Safari statt der
 # installierten App. Die App fragt den Code ab (OwnerAuthScreen).
-# Achtung: Im Free-Plan nimmt Supabase eigene Vorlagen nur mit eigenem Mailversand
-# ([auth.email.smtp]) an – ohne ihn lehnt `config push` die ganze Auth-Änderung ab.
+# Im Free-Plan nimmt Supabase eigene Vorlagen nur mit eigenem Mailversand ([auth.email.smtp]) an.
 [auth.email.template.confirmation]
 subject = "Dein Code für SpätiHelp"
 content_path = "./supabase/templates/bestaetigung.html"
