@@ -42,4 +42,6 @@ for (const file of textFiles(outDir)) {
   writeFileSync(file, source.replaceAll('/assets/node_modules/', '/assets/vendor/'));
   changed += 1;
 }
-console.log(`fix-asset-paths: assets/node_modules → assets/vendor, ${changed} Datei(en) angepasst.`);
+console.log(
+  `fix-asset-paths: assets/node_modules → assets/vendor, ${changed} Datei(en) angepasst.`,
+);

@@ -31,9 +31,7 @@ import { readFileSync } from 'node:fs';
  * (Worktree ../spaetistock-brudi, dort EXPO_PUBLIC_TRIAL_ENDS_AT=2027-12-31 npm run build:pwa,
  * dann npx wrangler pages deploy dist --project-name brudispaeti --branch main).
  */
-const TARGETS = [
-  { project: 'spaetihelp', branch: 'main', role: 'Kunden (app.spaeti.help)' },
-];
+const TARGETS = [{ project: 'spaetihelp', branch: 'main', role: 'Kunden (app.spaeti.help)' }];
 const RELEASE_BRANCH = 'main';
 
 const run = (cmd, args) => execFileSync(cmd, args, { stdio: 'inherit' });
