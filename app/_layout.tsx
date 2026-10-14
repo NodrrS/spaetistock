@@ -2,12 +2,6 @@
 import '../global.css';
 
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-// Einzeln importiert: Der Sammel-Import legt alle 18 Schnitte ins Build, wir brauchen vier.
-import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
-import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
-import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
-import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
-import { useFonts } from '@expo-google-fonts/inter/useFonts';
 import { useEffect } from 'react';
 import { HeroUINativeProvider, useThemeColor } from 'heroui-native';
 import { Uniwind } from 'uniwind';
@@ -62,26 +56,14 @@ export default function RootLayout() {
     applyAppearance({ mode, customBase, customAccent });
   }, [mode, customBase, customAccent]);
 
-  const [loaded, error] = useFonts({
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
-  });
-
   useEffect(() => {
     registerServiceWorker();
   }, []);
 
+  // Die App nutzt die Systemschrift (iPhone: San Francisco) – nichts zu laden, also gleich los.
   useEffect(() => {
-    if (loaded || error) {
-      void SplashScreen.hideAsync();
-    }
-  }, [loaded, error]);
-
-  if (!loaded && !error) {
-    return null;
-  }
+    void SplashScreen.hideAsync();
+  }, []);
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: BASE_COLORS[base] }}>

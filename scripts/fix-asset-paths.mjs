@@ -2,10 +2,10 @@
  * Nach `expo export -p web`: verschiebt dist/assets/node_modules nach dist/assets/vendor und
  * schreibt die Pfade im Bundle um.
  *
- * Expo legt Schriften und Bilder aus Paketen unter assets/node_modules/… ab. Cloudflare Pages
- * lädt Ordner mit diesem Namen aber nicht hoch – die Adresse liefert dann index.html statt der
- * Schrift, und die App fällt still auf die Systemschrift zurück. Auch Workbox nimmt
- * node_modules nicht in den Offline-Speicher.
+ * Expo legt Bilder und Schriften aus Paketen (z. B. den Zurück-Pfeil der Navigation) unter
+ * assets/node_modules/… ab. Cloudflare Pages lädt Ordner mit diesem Namen aber nicht hoch – die
+ * Adresse liefert dann still index.html statt des Bildes. Auch Workbox nimmt node_modules nicht
+ * in den Offline-Speicher.
  *
  *   node scripts/fix-asset-paths.mjs [dist]
  */
