@@ -2,12 +2,14 @@
  * Fehlercodes des Servers (raise exception '…' in supabase/migrations) und von Supabase Auth
  * als deutsche Sätze für Hinweise und Formulare.
  */
+import { PREMIUM_MEMBER_LIMIT } from '../planRules';
+
 const MESSAGES: Record<string, string> = {
   // Team und Einladung
   invite_invalid: 'Diesen Code gibt es nicht (mehr). Bitte einen neuen Code beim Inhaber holen.',
   invite_expired: 'Der Code ist abgelaufen. Bitte einen neuen Code beim Inhaber holen.',
   invite_used: 'Der Code wurde schon benutzt. Bitte einen neuen Code beim Inhaber holen.',
-  team_full: 'Das Team ist voll. Mit Premium sind mehr Mitarbeiter möglich.',
+  team_full: `Kein Mitarbeiter-Platz frei. Free ist nur für den Inhaber, mit Premium sind bis zu ${PREMIUM_MEMBER_LIMIT} Mitarbeiter möglich.`,
   already_member: 'Dieses Gerät gehört schon zu einem Laden.',
   name_required: 'Bitte einen Namen eingeben.',
   owner_only: 'Das darf nur der Inhaber.',
@@ -16,7 +18,7 @@ const MESSAGES: Record<string, string> = {
   not_member: 'Dieses Gerät gehört nicht (mehr) zum Laden.',
   not_signed_in: 'Bitte zuerst anmelden.',
   over_limit:
-    'Das Team ist größer als das Paket erlaubt – dieses Gerät kann nur noch lesen. Bitte den Inhaber fragen.',
+    'Das Paket des Ladens lässt dieses Konto gerade nicht buchen – es kann nur noch lesen. Bitte den Inhaber fragen.',
   confirm_name_mismatch: 'Der Name stimmt nicht mit dem Laden überein.',
   confirmation_required:
     'Bitte zuerst die E-Mail bestätigen. (Sollte nicht vorkommen – bitte beim Betreiber melden.)',

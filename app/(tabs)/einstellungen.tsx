@@ -110,9 +110,11 @@ export default function EinstellungenScreen() {
           </Button>
           <Typography type="body-xs" className="text-muted">
             {`Paket: ${plan.label} (${plan.priceLabel})${
-              plan.premiumUntil && !plan.complimentary
-                ? ` · bis ${new Date(plan.premiumUntil).toLocaleDateString('de-DE')}`
-                : ''
+              plan.trialUntil
+                ? ` · bis ${new Date(plan.trialUntil).toLocaleDateString('de-DE')}, danach Free`
+                : plan.premiumUntil && !plan.complimentary
+                  ? ` · bis ${new Date(plan.premiumUntil).toLocaleDateString('de-DE')}`
+                  : ''
             }`}
           </Typography>
         </View>

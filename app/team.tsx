@@ -183,13 +183,21 @@ export default function TeamScreen() {
       <View className="bg-surface border-border gap-2 rounded-2xl border p-4">
         <Typography type="h5">{shop.name}</Typography>
         <Typography type="body-sm">{`Paket: ${plan.label} (${plan.priceLabel})`}</Typography>
-        {plan.premiumUntil && !plan.complimentary ? (
+        {plan.trialUntil ? (
+          <Typography type="body-sm">{`Testversion bis ${new Date(plan.trialUntil).toLocaleDateString('de-DE')}`}</Typography>
+        ) : plan.premiumUntil && !plan.complimentary ? (
           <Typography type="body-sm">{`Premium bis ${new Date(plan.premiumUntil).toLocaleDateString('de-DE')}`}</Typography>
         ) : null}
         <Typography type="body-sm">
-          {`${staff.length} von ${plan.memberLimit} ${plan.memberLimit === 1 ? 'Mitarbeiter-Platz' : 'Mitarbeiter-Plätzen'} belegt`}
+          {plan.memberLimit === 0
+            ? 'Free ist nur für den Inhaber – keine Mitarbeiter-Konten.'
+            : `${staff.length} von ${plan.memberLimit} ${plan.memberLimit === 1 ? 'Mitarbeiter-Platz' : 'Mitarbeiter-Plätzen'} belegt`}
         </Typography>
-        {!plan.premium ? (
+        {plan.trial ? (
+          <Typography type="body-xs" className="text-muted">
+            {`Danach gilt Free: nur du als Inhaber, ohne Auswertung. Mit Premium (${PREMIUM_PRICE} im Monat) bleiben bis zu ${PREMIUM_MEMBER_LIMIT} Mitarbeiter und die Auswertung. Zum Freischalten melde dich bei ${CONTACT}.`}
+          </Typography>
+        ) : !plan.premium ? (
           <Typography type="body-xs" className="text-muted">
             {`Mit Premium (${PREMIUM_PRICE} im Monat) bis zu ${PREMIUM_MEMBER_LIMIT} Mitarbeiter und die Auswertung. Zum Freischalten melde dich bei ${CONTACT}.`}
           </Typography>
@@ -209,8 +217,9 @@ export default function TeamScreen() {
         ))}
         {members.some((member) => !writers.has(member.id)) ? (
           <Typography type="body-xs" className="text-muted">
-            Mehr Mitarbeiter als das Paket erlaubt: Die zuletzt beigetretenen können nur noch lesen,
-            bis jemand entfernt wird oder Premium freigeschaltet ist.
+            {plan.memberLimit === 0
+              ? 'Free ist nur für den Inhaber: Mitarbeiter können nur noch lesen, bis Premium freigeschaltet ist.'
+              : 'Mehr Mitarbeiter als das Paket erlaubt: Die zuletzt beigetretenen können nur noch lesen, bis jemand entfernt wird oder Premium freigeschaltet ist.'}
           </Typography>
         ) : null}
       </View>
@@ -239,7 +248,7 @@ export default function TeamScreen() {
             <Typography type="body-sm" className="text-muted">
               {plan.premium
                 ? 'Alle Plätze sind belegt. Für mehr Plätze melde dich beim Betreiber.'
-                : `Der Free-Platz ist belegt. Mit Premium kannst du bis zu ${PREMIUM_MEMBER_LIMIT} Mitarbeiter einladen.`}
+                : `Free ist nur für den Inhaber. Mit Premium kannst du bis zu ${PREMIUM_MEMBER_LIMIT} Mitarbeiter einladen.`}
             </Typography>
           ) : (
             <Button isDisabled={busy} onPress={() => void createInvite()}>

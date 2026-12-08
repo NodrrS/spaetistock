@@ -74,7 +74,7 @@ export default function AuswertungScreen() {
   const products = useInventoryStore((state) => state.products);
   const daily = useInventoryStore((state) => state.daily);
   const [muted, warning, success] = useThemeColor(['muted', 'warning', 'success']);
-  const { premium } = usePlan();
+  const { premium, trialUntil } = usePlan();
 
   const result = useMemo(() => coverage(daily, products), [daily, products]);
   const low = useMemo(() => runningLow(result, LOOKAHEAD_DAYS), [result]);
@@ -98,6 +98,11 @@ export default function AuswertungScreen() {
 
   return (
     <ScrollView className="bg-background flex-1" contentContainerClassName="gap-4 p-4 pb-16">
+      {trialUntil ? (
+        <Typography type="body-xs" className="font-semibold">
+          {`Testversion bis ${new Date(trialUntil).toLocaleDateString('de-DE')} – danach gehört die Auswertung zu Premium (${PREMIUM_PRICE} im Monat).`}
+        </Typography>
+      ) : null}
       <Typography type="body-xs" className="text-muted">
         {result.basisDays < MIN_BASIS_DAYS
           ? `Datenbasis erst ${result.basisDays} ${result.basisDays === 1 ? 'Tag' : 'Tage'} – die Zahlen werden mit jedem Tag genauer.`

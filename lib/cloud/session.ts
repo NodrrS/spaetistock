@@ -75,6 +75,7 @@ type ShopRow = {
   name: string;
   timezone: string;
   premium_until: string | null;
+  trial_until: string | null;
   complimentary: boolean;
   member_limit_override: number | null;
   created_at: string;
@@ -100,6 +101,7 @@ function shopFrom(row: ShopRow): ShopInfo {
     name: row.name,
     timezone: row.timezone,
     premiumUntil: row.premium_until ?? undefined,
+    trialUntil: row.trial_until ?? undefined,
     complimentary: row.complimentary,
     memberLimitOverride: row.member_limit_override ?? undefined,
     createdAt: row.created_at,

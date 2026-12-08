@@ -9,7 +9,7 @@ import { EmptyState } from '@/components/spaeti/EmptyState';
 import { ProductRow } from '@/components/spaeti/ProductRow';
 import { StatTile } from '@/components/spaeti/StatTile';
 import { InfoBanner } from '@/components/spaeti/ConfirmDialog';
-import { useCanWrite } from '@/lib/plan';
+import { useCanWrite, usePlan } from '@/lib/plan';
 import { formatEuro } from '@/lib/format';
 import { useInventoryStore } from '@/lib/store';
 import { type Category, CATEGORIES, type Product, stockLevel } from '@/lib/types';
@@ -72,6 +72,7 @@ export default function BestandScreen() {
   }, [products, category, onlyLow, query, sort]);
 
   const canWrite = useCanWrite();
+  const { memberLimit } = usePlan();
   const openAnalytics = () => router.push('/auswertung');
 
   const header = (
@@ -79,7 +80,11 @@ export default function BestandScreen() {
       {canWrite ? null : (
         <InfoBanner
           tone="warning"
-          message="Nur lesen: Das Team ist größer als das Paket erlaubt. Bitte den Inhaber fragen."
+          message={
+            memberLimit === 0
+              ? 'Nur lesen: Im Free-Paket bucht nur der Inhaber. Bitte den Inhaber fragen.'
+              : 'Nur lesen: Das Team ist größer als das Paket erlaubt. Bitte den Inhaber fragen.'
+          }
         />
       )}
       <View className="flex-row items-center gap-2">

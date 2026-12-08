@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(46);
+select plan(52);
 
 -- ---------------------------------------------------------------------------------------
 -- Hilfen: Konten anlegen, als Konto handeln
@@ -58,6 +58,16 @@ select is(
   2,
   'Laden angelegt, Lieferanten-Startliste übernommen'
 );
+select is(
+  (select trial_until from public.shops where name = 'Brudi Späti'),
+  (now() at time zone 'Europe/Berlin')::date + 7,
+  'Neuer Laden: Testversion bis heute + 7 Tage'
+);
+select is(
+  (select premium_until from public.shops where name = 'Brudi Späti'),
+  null,
+  'Testversion setzt kein bezahltes Premium'
+);
 
 reset role;
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000b', true);
@@ -103,7 +113,7 @@ reset role;
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000b', true);
 select lives_ok(
   format($$select public.accept_invite(%L, 'Ali')$$, (select value from ids where name = 'invite1')),
-  'Mitarbeiter tritt mit Code bei'
+  'Testversion: Mitarbeiter tritt mit Code bei'
 );
 select is(
   (select slot::int from public.members where display_name = 'Ali'),
@@ -119,12 +129,22 @@ select throws_ok(
   'Einladung gilt nur einmal'
 );
 
+-- Testversion vorbei: Free ist nur der Inhaber
 reset role;
+update public.shops set trial_until = current_date - 1 where name = 'Brudi Späti';
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
 select throws_ok(
   $$select public.create_invite((select value::uuid from ids where name = 'shop'))$$,
   'P0001', 'team_full',
-  'Free: nur ein Subkonto'
+  'Free: keine Einladung möglich'
+);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000b', true);
+select throws_ok(
+  $$select public.apply_ops((select value::uuid from ids where name = 'shop'),
+    pg_temp.op('x0', 'shop.rename', '{"name":"egal"}'), now(), 'dev-b', 0)$$,
+  'P0001', 'over_limit',
+  'Free: Mitarbeiter aus der Testversion kann nur noch lesen'
 );
 
 -- Premium: drei Subkonten
@@ -138,6 +158,23 @@ select pg_temp.act_as('00000000-0000-0000-0000-00000000000c', true);
 select lives_ok(
   format($$select public.accept_invite(%L, 'Can')$$, (select value from ids where name = 'invite2')),
   'Premium: zweites Subkonto darf beitreten'
+);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+insert into ids
+select 'invite3', (public.create_invite((select value::uuid from ids where name = 'shop'))) ->> 'code';
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000e', true);
+select lives_ok(
+  format($$select public.accept_invite(%L, 'Emre')$$, (select value from ids where name = 'invite3')),
+  'Premium: drittes Subkonto darf beitreten'
+);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
+select throws_ok(
+  $$select public.create_invite((select value::uuid from ids where name = 'shop'))$$,
+  'P0001', 'team_full',
+  'Premium: Inhaber + 3, kein vierter Platz'
 );
 
 -- ---------------------------------------------------------------------------------------
@@ -326,7 +363,7 @@ select is(
 select is((select stock from public.products where id = 'p_cola'), 41, 'Lieferung nur einmal: 17 + 24');
 
 -- ---------------------------------------------------------------------------------------
--- Premium läuft ab: überzählige Subkonten nur noch lesend
+-- Premium läuft ab: Free, alle Subkonten nur noch lesend
 -- ---------------------------------------------------------------------------------------
 
 reset role;
@@ -346,14 +383,23 @@ select is(
 );
 reset role;
 select pg_temp.act_as('00000000-0000-0000-0000-00000000000b', true);
+select throws_ok(
+  $$select public.apply_ops((select value::uuid from ids where name = 'shop'),
+    pg_temp.op('op8b', 'stock.adjust', '{"productId":"p_cola","delta":-1,"reason":"verkauf"}'),
+    now(), 'dev-b', 0)$$,
+  'P0001', 'over_limit',
+  'Free: auch das erste Subkonto ist schreibgeschützt'
+);
+reset role;
+select pg_temp.act_as('00000000-0000-0000-0000-00000000000a');
 select is(
   public.apply_ops(
     (select value::uuid from ids where name = 'shop'),
     pg_temp.op('op9', 'stock.adjust', '{"productId":"p_cola","delta":-1,"reason":"verkauf"}'),
-    now(), 'dev-b', 0
+    now(), 'dev-a', 0
   ) #>> '{results,0,status}',
   'ok',
-  'Erstes Subkonto schreibt weiter'
+  'Free: der Inhaber schreibt weiter'
 );
 
 -- ---------------------------------------------------------------------------------------

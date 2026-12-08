@@ -111,6 +111,8 @@ export type ShopInfo = {
   timezone: string;
   /** YYYY-MM-DD, einschließlich */
   premiumUntil?: string;
+  /** Ende der Testversion, YYYY-MM-DD, einschließlich */
+  trialUntil?: string;
   complimentary: boolean;
   memberLimitOverride?: number;
   createdAt: string;

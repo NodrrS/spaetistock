@@ -55,15 +55,40 @@ const shop = (extra: Partial<ShopInfo> = {}): ShopInfo => ({
   ...extra,
 });
 
-ok('Free: 1 Subkonto, kostenlos', () => {
+ok('Free: nur der Inhaber, kostenlos, ohne Auswertung', () => {
   const plan = planOf(shop(), '2026-10-08');
-  assert.equal(plan.memberLimit, 1);
+  assert.equal(plan.memberLimit, 0);
   assert.equal(plan.priceLabel, 'kostenlos');
+  assert.equal(plan.premium, false);
+  assert.equal(plan.label, 'Free');
 });
 
 ok('Premium bis einschließlich des Enddatums', () => {
   assert.equal(planOf(shop({ premiumUntil: '2026-10-08' }), '2026-10-08').memberLimit, 3);
-  assert.equal(planOf(shop({ premiumUntil: '2026-10-07' }), '2026-10-08').memberLimit, 1);
+  assert.equal(planOf(shop({ premiumUntil: '2026-10-07' }), '2026-10-08').memberLimit, 0);
+});
+
+ok('Testversion: volles Premium bis einschließlich des Enddatums, danach Free', () => {
+  const plan = planOf(shop({ trialUntil: '2026-10-15' }), '2026-10-15');
+  assert.equal(plan.trial, true);
+  assert.equal(plan.premium, true);
+  assert.equal(plan.memberLimit, 3);
+  assert.equal(plan.label, 'Testversion');
+  assert.equal(plan.priceLabel, 'kostenlos');
+  assert.equal(plan.trialUntil, '2026-10-15');
+  const after = planOf(shop({ trialUntil: '2026-10-15' }), '2026-10-16');
+  assert.equal(after.trial, false);
+  assert.equal(after.premium, false);
+  assert.equal(after.memberLimit, 0);
+  assert.equal(after.trialUntil, undefined);
+});
+
+ok('Bezahltes Premium geht vor der Testversion', () => {
+  const plan = planOf(shop({ trialUntil: '2026-10-15', premiumUntil: '2026-11-15' }), '2026-10-10');
+  assert.equal(plan.trial, false);
+  assert.equal(plan.label, 'Premium');
+  assert.equal(plan.priceLabel, '20 € im Monat');
+  assert.equal(plan.trialUntil, undefined);
 });
 
 ok('Premium (kostenlos) und Ausnahme beim Limit', () => {
@@ -97,6 +122,7 @@ ok('Schreibrecht: Inhaber immer, Mitarbeiter in Beitrittsreihenfolge bis zum Lim
     member('bilal', '2026-10-01T10:00:00.000Z', 0, 'owner'),
     member('can', '2026-10-03T10:00:00.000Z', 2),
   ];
+  assert.deepEqual([...writerIds(members, 0)], ['bilal']);
   assert.deepEqual([...writerIds(members, 1)].sort(), ['ali', 'bilal']);
   assert.deepEqual([...writerIds(members, 3)].sort(), ['ali', 'bilal', 'can']);
 });
